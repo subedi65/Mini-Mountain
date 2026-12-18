@@ -87,6 +87,9 @@ def academics(request, pk=None):
                 request.POST if request.method == "POST" else None, prefix=str(e.pk)
             )
             form.fields.update(fields(False))
+            from .locale import translate_form
+
+            translate_form(form)
             if form.is_bound:
                 if not form.is_valid():
                     invalid = True

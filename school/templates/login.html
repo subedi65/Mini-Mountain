@@ -1,1 +1,1 @@
-{% extends "base.html" %}{% block content %}<form class="card" style="max-width:440px;margin:5vh auto" method="post">{% csrf_token %}<span class="tag">Private workspace</span><h1>Portal login</h1>{{ form.as_p }}<button>Sign in →</button></form>{% endblock %}
+{% extends "base.html" %}{% load labels %}{% block content %}<form class="card" style="max-width:440px;margin:5vh auto" method="post">{% csrf_token %}<span class="tag">{% label "Private workspace" %}</span><h1>{% label "Portal login" %}</h1>{{ form.as_p }}<button>{% label "Sign in →" %}</button></form>{% endblock %}

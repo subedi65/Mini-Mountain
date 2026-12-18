@@ -1,0 +1,296 @@
+msgid ""
+msgstr ""
+"Language: ne\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "About"
+msgstr "परिचय"
+
+msgid "Academics"
+msgstr "शिक्षा"
+
+msgid "Admissions"
+msgstr "भर्ना"
+
+msgid "Portal login"
+msgstr "लगइन"
+
+msgid "Dashboard"
+msgstr "ड्यासबोर्ड"
+
+msgid "Sign out"
+msgstr "बाहिरिनुहोस्"
+
+msgid "Overview"
+msgstr "अवलोकन"
+
+msgid "Attendance"
+msgstr "हाजिरी"
+
+msgid "Fees"
+msgstr "शुल्क"
+
+msgid "Results"
+msgstr "नतिजा"
+
+msgid "Search"
+msgstr "खोज्नुहोस्"
+
+msgid "Report card"
+msgstr "प्रगति विवरण"
+
+msgid "Students"
+msgstr "विद्यार्थीहरू"
+
+msgid "Home"
+msgstr "गृहपृष्ठ"
+
+msgid "Examinations"
+msgstr "परीक्षा"
+
+msgid "Statements & cash"
+msgstr "विवरण र नगद"
+
+msgid "Registry & staff"
+msgstr "दर्ता र कर्मचारी"
+
+msgid "School settings"
+msgstr "विद्यालय सेटिङ"
+
+msgid "Private workspace"
+msgstr "निजी कार्यक्षेत्र"
+
+msgid "Sign in →"
+msgstr "प्रवेश गर्नुहोस् →"
+
+msgid "Sample content / Mini Mountain"
+msgstr "नमुना सामग्री / मिनी माउन्टेन"
+
+msgid "Explore admissions →"
+msgstr "भर्ना जानकारी →"
+
+msgid "Explore the school"
+msgstr "विद्यालय चिनौँ"
+
+msgid "Submit demo application"
+msgstr "नमुना आवेदन पठाउनुहोस्"
+
+msgid "Small steps."
+msgstr "साना पाइला।"
+
+msgid "Higher peaks."
+msgstr "उच्च शिखर।"
+
+msgid "Discover learning at Mini Mountain English Secondary School, from the first story circle to the final year of secondary school."
+msgstr "मिनी माउन्टेनमा पहिलो कथादेखि माध्यमिक तहसम्मको सिकाइ यात्रा जान्नुहोस्।"
+
+msgid "All classes"
+msgstr "सबै कक्षा"
+
+msgid "No matching students"
+msgstr "विद्यार्थी फेला परेन"
+
+msgid "Net collections · NPR"
+msgstr "खुद सङ्कलन · रु"
+
+msgid "Outstanding · NPR"
+msgstr "बाँकी · रु"
+
+msgid "Expenses · NPR"
+msgstr "खर्च · रु"
+
+msgid "Daily ledger totals & enrollment"
+msgstr "दैनिक हिसाब र भर्ना"
+
+msgid "Print report"
+msgstr "नतिजा छाप्नुहोस्"
+
+msgid "Print ID"
+msgstr "परिचयपत्र छाप्नुहोस्"
+
+msgid "Print certificate"
+msgstr "प्रमाणपत्र छाप्नुहोस्"
+
+msgid "Print admit card"
+msgstr "प्रवेशपत्र छाप्नुहोस्"
+
+msgid "Approve & publish"
+msgstr "स्वीकृत गरी प्रकाशन गर्नुहोस्"
+
+msgid "Print statement"
+msgstr "विवरण छाप्नुहोस्"
+
+msgid "Monthly cash"
+msgstr "मासिक नगद"
+
+msgid "View timetable"
+msgstr "समय तालिका"
+
+msgid "View"
+msgstr "हेर्नुहोस्"
+
+msgid "Submit completed rows"
+msgstr "तयार पङ्क्तिहरू बुझाउनुहोस्"
+
+msgid "Term admit cards"
+msgstr "प्रवेशपत्रहरू"
+
+msgid "Term reports"
+msgstr "प्रगतिपत्रहरू"
+
+msgid "Register"
+msgstr "दर्ता"
+
+msgid "Invoice"
+msgstr "बिल"
+
+msgid "Update"
+msgstr "अद्यावधिक"
+
+msgid "Promote"
+msgstr "कक्षा चढाउनुहोस्"
+
+msgid "Aid"
+msgstr "छात्रवृत्ति र छुट"
+
+msgid "Record"
+msgstr "कारोबार"
+
+msgid "Expense"
+msgstr "खर्च"
+
+msgid "Bill"
+msgstr "मासिक बिल"
+
+msgid "Leave"
+msgstr "बिदा"
+
+msgid "Message"
+msgstr "सन्देश"
+
+msgid "Marks"
+msgstr "अङ्क"
+
+msgid "Lesson"
+msgstr "पाठ"
+
+msgid "Username"
+msgstr "प्रयोगकर्ता नाम"
+
+msgid "Password"
+msgstr "पासवर्ड"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Level"
+msgstr "तह"
+
+msgid "Guardian"
+msgstr "अभिभावक"
+
+msgid "Room"
+msgstr "कक्षा"
+
+msgid "Roll"
+msgstr "रोल नम्बर"
+
+msgid "Student"
+msgstr "विद्यार्थी"
+
+msgid "Parent"
+msgstr "अभिभावक"
+
+msgid "Admin"
+msgstr "प्रशासक"
+
+msgid "Accountant"
+msgstr "लेखापाल"
+
+msgid "Principal"
+msgstr "प्रधानाध्यापक"
+
+msgid "Founder"
+msgstr "संस्थापक"
+
+msgid "Teacher"
+msgstr "शिक्षक"
+
+msgid "Present"
+msgstr "उपस्थित"
+
+msgid "Absent"
+msgstr "अनुपस्थित"
+
+msgid "Date"
+msgstr "मिति"
+
+msgid "Reason"
+msgstr "कारण"
+
+msgid "Feedback"
+msgstr "प्रतिक्रिया"
+
+msgid "Written"
+msgstr "लिखित"
+
+msgid "Internal"
+msgstr "आन्तरिक"
+
+msgid "Practical"
+msgstr "प्रयोगात्मक"
+
+msgid "Subject"
+msgstr "विषय"
+
+msgid "Exam"
+msgstr "परीक्षा"
+
+msgid "Status"
+msgstr "अवस्था"
+
+msgid "Fee"
+msgstr "शुल्क"
+
+msgid "Kind"
+msgstr "प्रकार"
+
+msgid "Amount"
+msgstr "रकम"
+
+msgid "Reference"
+msgstr "सन्दर्भ"
+
+msgid "Note"
+msgstr "टिप्पणी"
+
+msgid "Payment"
+msgstr "भुक्तानी"
+
+msgid "Refund"
+msgstr "फिर्ता"
+
+msgid "Discount"
+msgstr "छुट"
+
+msgid "Scholarship"
+msgstr "छात्रवृत्ति"
+
+msgid "Reversal"
+msgstr "उल्टो प्रविष्टि"
+
+msgid "Active"
+msgstr "सक्रिय"
+
+msgid "Transferred"
+msgstr "स्थानान्तरण"
+
+msgid "Graduated"
+msgstr "उत्तीर्ण"
+
+msgid "YYYY-MM-DD or BS 2083-01-01"
+msgstr "वर्ष-महिना-दिन वा BS २०८३-०१-०१"
+
+msgid "Check the BS date."
+msgstr "वि.सं. मिति जाँच्नुहोस्।"
+

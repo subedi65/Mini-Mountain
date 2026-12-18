@@ -77,3 +77,12 @@ class Academics(TestCase):
         self.exam.passing = 101
         with self.assertRaises(ValidationError):
             self.exam.full_clean()
+
+    def test_comparison_only_published(self):
+        result = Result.objects.create(enrollment=self.a, exam=self.exam, marks=50)
+        self.client.force_login(self.a.student.guardian)
+        path = f"/desk/{self.a.student_id}/"
+        self.assertNotContains(self.client.get(path), "percentage points")
+        result.approved = User.objects.get(username="principal")
+        result.save()
+        self.assertContains(self.client.get(path), "percentage points")

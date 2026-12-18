@@ -1,23 +1,18 @@
 from django import template
+from django.utils.translation import gettext as _
+import nepali_datetime
 
 register = template.Library()
-NEPALI = {
-    "About": "परिचय",
-    "Academics": "शिक्षा",
-    "Admissions": "भर्ना",
-    "Portal login": "लगइन",
-    "Dashboard": "ड्यासबोर्ड",
-    "Sign out": "बाहिरिनुहोस्",
-    "Overview": "अवलोकन",
-    "Attendance": "हाजिरी",
-    "Fees": "शुल्क",
-    "Results": "नतिजा",
-    "Search": "खोज्नुहोस्",
-    "Report card": "प्रगति विवरण",
-    "Students": "विद्यार्थीहरू",
-}
 
 
-@register.simple_tag(takes_context=True)
-def label(context, key):
-    return NEPALI.get(key, key) if context["request"].session.get("np") else key
+@register.simple_tag
+def label(key):
+    return _(key)
+
+
+@register.filter
+def bs(value):
+    try:
+        return str(nepali_datetime.date.from_datetime_date(value)) + " BS"
+    except (TypeError, OverflowError, ValueError, IndexError, KeyError):
+        return ""

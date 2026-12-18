@@ -127,3 +127,53 @@ class Finance(TestCase):
             )
             if name != "accountant":
                 self.assertEqual(self.client.post("/finance/").status_code, 403)
+
+    def test_sign_constraints_and_immutability(self):
+        from django.core.exceptions import ValidationError
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Entry.objects.create(
+                student=self.s,
+                kind="Payment",
+                amount=10,
+                reference="bad",
+                note="bad",
+                actor=self.actor,
+            )
+        item = self.put("Payment", "35", "PAY")
+        with self.assertRaises(ValidationError):
+            item.save()
+        with self.assertRaises(ValidationError):
+            Entry.objects.filter(pk=item.pk).update(amount=-100)
+        with self.assertRaises(ValidationError):
+            Entry.objects.filter(pk=item.pk).delete()
+        self.assertEqual(self.s.balance(), -35)
+
+    def test_billing_command_and_manual_collision(self):
+        from io import StringIO
+
+        self.f.starts = date(2027, 1, 1)
+        self.f.save()
+        invoice(self.actor, self.s, self.f, "2027-01")
+        for i in range(2):
+            call_command("bill", "--month", "2027-01", stdout=StringIO())
+        self.assertEqual(self.s.entry_set.count(), 1)
+
+    def test_receipt_permissions(self):
+        self.client.force_login(self.actor)
+        item = self.put("Payment", "40", "r4")
+        url = f"/desk/{self.s.pk}/receipt/{item.pk}/"
+        self.assertContains(self.client.get(url), "Payment receipt")
+        self.client.force_login(User.objects.get(username="parent1"))
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.s.guardian)
+        self.assertContains(self.client.get(url), "40.00")
+        self.assertEqual(
+            self.client.post(f"/desk/{self.s.pk}/", {"action": "Record"}).status_code,
+            403,
+        )
+
+    def test_full_aid(self):
+        self.s.scholarship = 100
+        self.f.aid = True
+        self.assertEqual(invoice(self.actor, self.s, self.f, "2027-05")[0].amount, 0)

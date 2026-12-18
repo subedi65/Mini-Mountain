@@ -1,0 +1,82 @@
+from django.test import TestCase
+from django.core.management import call_command
+from django.core.files.uploadedfile import SimpleUploadedFile
+from .models import Student, StaffProfile, User, Result, Enrollment
+
+
+class Registry(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed")
+
+    def setUp(self):
+        self.client.force_login(User.objects.get(username="admin"))
+
+    def upload(self, body):
+        return self.client.post(
+            "/registry/",
+            {
+                "roster": SimpleUploadedFile(
+                    "demo.csv", ("name,guardian,room_id,roll\n" + body).encode()
+                )
+            },
+        )
+
+    def test_rollback(self):
+        for row in [
+            "=bad,parent,1,91",
+            "Demo,student,1,91",
+            "Demo,parent,1,90",
+            "Demo,parent,999,91",
+            "Demo,parent,1,-1",
+            "Demo,parent,1,abc",
+        ]:
+            self.assertEqual(self.upload("First,parent,1,90\n" + row).status_code, 200)
+            self.assertEqual(Student.objects.count(), 1000)
+
+    def test_upload_export(self):
+        self.assertEqual(
+            self.upload("First,parent,1,90\nSecond,parent,1,91").status_code, 302
+        )
+        self.assertEqual(Student.objects.count(), 1002)
+        Student.objects.filter(pk=1).update(name="=unsafe")
+        data = self.client.get("/desk/?export=1").content.decode()
+        self.assertIn("'=unsafe", data)
+        self.assertIn("First,Active,1,90,parent", data)
+
+    def test_profile(self):
+        teacher = User.objects.get(username="teacher")
+        path = f"/registry/{teacher.pk}/"
+        self.assertContains(self.client.get(path), "Teaching assignments")
+        self.client.post(path, {"position": "Teacher", "display_name": "Demo"})
+        self.assertEqual(StaffProfile.objects.get().display_name, "Demo")
+        self.client.force_login(teacher)
+        self.assertEqual(self.client.get(path).status_code, 403)
+        self.assertEqual(self.upload("First,parent,1,90").status_code, 403)
+
+    def test_graduation_history(self):
+        self.client.post("/desk/1/", {"action": "Update", "status": "Graduated"})
+        self.assertEqual(Student.objects.get(pk=1).status, "Graduated")
+        self.assertEqual(Result.objects.filter(enrollment__student_id=1).count(), 1)
+        self.assertContains(self.client.get("/desk/1/"), "Print certificate")
+
+    def test_locale(self):
+        response = self.client.post("/language/", {"next": "/page/3/"}, follow=True)
+        self.assertContains(response, "भर्ना")
+        self.assertContains(response, "काल्पनिक विवरण")
+        self.assertContains(self.client.get("/desk/"), "ड्यासबोर्ड")
+        self.assertRedirects(
+            self.client.post("/language/", {"next": "https://example.invalid"}), "/"
+        )
+
+    def test_dates(self):
+        from .locale import SchoolDate
+        from .templatetags.labels import bs
+        from django.core.exceptions import ValidationError
+
+        field = SchoolDate()
+        day = field.clean("BS २०८३-०१-०१")
+        self.assertEqual(bs(day), "2083-01-01 BS")
+        for invalid in ["BS 9999-12-40", "BS 2083-02-99", "bad", "BS 2083-00-01"]:
+            with self.assertRaises(ValidationError):
+                field.clean(invalid)

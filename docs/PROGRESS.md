@@ -5,3 +5,5 @@ Combined test run passed three Django tests and one Chrome test. No deployment. 
 
 Finance milestone — 11 Django tests passed. Recurrence is opt-in. Cash close and linked adjustments use serialized SQLite transactions. Local data migration pending verification.
 Academic milestone — four targeted tests passed for component grading, permissions, preschool evaluation, printing and approvals.
+
+Registry, interface and integrity milestone — 27 tests passed including Chrome. Applied migrations through 0008. Isolated restores and row comparisons passed.

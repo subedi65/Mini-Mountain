@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block content %}
+<a href="/desk/">← Dashboard</a>
+{% if member %}<h1>{{ member.username }}</h1><form method="post" class="card">{% csrf_token %}{{ profile.as_p }}<button>Save profile</button></form>
+<h2>Teaching assignments</h2>{% for a in assignments %}<p><a href="/manage/school/subject/{{ a.pk }}/change/">{{ a }}</a></p>{% empty %}None assigned{% endfor %}
+{% else %}<h1>School registry</h1><div class="grid">
+<form class="card" method="post" enctype="multipart/form-data">{% csrf_token %}<h2>Bulk registration</h2><p>Fictional data only. One invalid row cancels the entire upload.</p><code>name,guardian,room_id,roll<br>Demo Pupil,parent,1,88</code>{{ upload.as_p }}<button>Register students</button></form>
+<section class="card"><h2>Class keys</h2><div style="max-height:240px;overflow:auto">{% for room in rooms %}<p>{{ room.pk }} · {{ room }}</p>{% endfor %}</div></section></div>
+<h2>Staff · {{ staff|length }}</h2><a href="/manage/school/subject/">Manage teacher assignments →</a>
+<div class="grid">{% for m in staff %}<a class="card" href="/registry/{{ m.pk }}/">{{ m.staffprofile.display_name|default:m.username }}<small>{{ m.staffprofile.position|default:m.groups.first.name }}</small></a>{% endfor %}</div>{% endif %}{% endblock %}

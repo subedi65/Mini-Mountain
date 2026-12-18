@@ -1,15 +1,23 @@
-from django.test import LiveServerTestCase
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.management import call_command
 from playwright.sync_api import sync_playwright
 from mountain.settings import local_key
 
 
-class Browser(LiveServerTestCase):
+class Browser(StaticLiveServerTestCase):
     def test_portal(self):
         call_command("seed")
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome")
             page = browser.new_page(viewport={"width": 390, "height": 844})
+            errors = []
+            page.on(
+                "response",
+                lambda response: (
+                    errors.append(response.url) if response.status >= 400 else None
+                ),
+            )
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
             page.set_default_timeout(4000)
             page.goto(self.live_server_url)
 
@@ -19,6 +27,21 @@ class Browser(LiveServerTestCase):
                 )
 
             fits()
+
+            def visit(path):
+                response = page.goto(self.live_server_url + path)
+                self.assertEqual(response.status, 200, path)
+                fits()
+
+            for width in [390, 1280]:
+                page.set_viewport_size({"width": width, "height": 850})
+                visit("/")
+                for i in range(1, 15):
+                    visit(f"/page/{i}/")
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.get_by_text("नेपाली").click()
+            page.get_by_text("सम्पर्क", exact=True).first.wait_for()
+            page.get_by_text("English", exact=True).click()
             page.get_by_text("Portal login").click()
             for role in [
                 "parent",
@@ -39,5 +62,45 @@ class Browser(LiveServerTestCase):
                     page.get_by_text("MM-1 ", exact=False).first.click()
                     page.get_by_text("Report card").wait_for()
                     fits()
+                    page.evaluate(
+                        "window.print = () => { window.printRequested = true }"
+                    )
+                    page.locator("#report button").click()
+                    self.assertTrue(page.evaluate("window.printRequested"))
+                    page.emulate_media(media="print")
+                    self.assertFalse(page.locator("#fees").is_visible())
+                    self.assertTrue(page.locator("#report").is_visible())
+                    self.assertTrue(page.pdf().startswith(b"%PDF"))
+                    page.emulate_media(media="screen")
+                    page.locator("#fees a").first.click()
+                    page.wait_for_url("**/receipt/*/")
+                    self.assertTrue(page.pdf().startswith(b"%PDF"))
+                    self.assertIn("Payment receipt", page.locator("h1").inner_text())
+                    visit("/desk/1/")
+                    page.locator("#fees a").last.click()
+                    page.wait_for_url("**/receipt/*/")
+                    self.assertIn("Invoice", page.locator("h1").inner_text())
+                    self.assertTrue(page.pdf().startswith(b"%PDF"))
+                if role == "accountant":
+                    visit("/finance/")
+                    visit("/desk/1/")
+                    page.locator("#Record summary").click()
+                    fits()
+                if role == "admin":
+                    visit("/registry/")
+                    visit("/manage/school/fee/")
+                if role == "teacher":
+                    visit("/exams/2/")
+                if role == "principal":
+                    visit("/exams/2/report/")
+                    self.assertTrue(page.pdf().startswith(b"%PDF"))
+                    visit("/exams/2/admit/")
+                    self.assertTrue(page.pdf().startswith(b"%PDF"))
+                if role == "founder":
+                    page.set_viewport_size({"width": 1280, "height": 850})
+                    fits()
+                    page.set_viewport_size({"width": 390, "height": 844})
+                visit("/desk/")
                 page.get_by_text("Sign out").click()
             browser.close()
+            self.assertEqual(errors, [])

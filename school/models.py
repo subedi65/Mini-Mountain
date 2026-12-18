@@ -101,6 +101,11 @@ class Fee(Named):
 
     class Meta:
         unique_together = [("room", "name")]
+        constraints = [
+            m.CheckConstraint(
+                condition=m.Q(interval__gte=1, amount__gt=0), name="valid_fee"
+            )
+        ]
 
     def __str__(self):
         return f"{self.name} · NPR {self.amount}"
@@ -118,7 +123,34 @@ class Close(m.Model):
         return self.counted - self.expected
 
 
+class Journal(m.QuerySet):
+    def update(self, **kwargs):
+        raise ValidationError("Post a reversal instead.")
+
+    def delete(self):
+        raise ValidationError("Post a reversal instead.")
+
+
 class Entry(m.Model):
+    objects = Journal.as_manager()
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(
+                fields=["source"], condition=m.Q(kind="Reversal"), name="one_reversal"
+            ),
+            m.CheckConstraint(
+                condition=m.Q(amount__lt=0)
+                | ~m.Q(kind__in=["Payment", "Deposit received"]),
+                name="collection_sign",
+            ),
+            m.CheckConstraint(
+                condition=m.Q(amount__gt=0)
+                | ~m.Q(kind__in=["Expense", "Salary", "Refund", "Deposit return"]),
+                name="outflow_sign",
+            ),
+        ]
+
     source = link("self", null=True, blank=True, related_name="adjustments")
 
     def save(self, *args, **kwargs):
@@ -270,6 +302,8 @@ class Attendance(m.Model):
 
 
 class Page(Named):
+    name_ne = m.CharField(max_length=100, blank=True)
+    body_ne = m.TextField(blank=True)
     body = m.TextField()
 
 
@@ -325,3 +359,10 @@ class Leave(m.Model):
     date = m.DateField()
     reason = m.CharField(max_length=150)
     approved = m.BooleanField(default=False)
+
+
+class StaffProfile(m.Model):
+    user = m.OneToOneField(User, on_delete=m.PROTECT)
+    display_name = m.CharField(max_length=100)
+    position = m.CharField(max_length=100)
+    joined = m.DateField(blank=True, null=True)

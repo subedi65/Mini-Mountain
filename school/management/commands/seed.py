@@ -159,3 +159,6 @@ Achievements|No verified achievements submitted.
 Contact|Bharadashi-06, Jhapa, Nepal • office@example.invalid""".splitlines():
             name, body = line.split("|")
             Page.objects.create(name=name, body=body)
+        from importlib import import_module
+
+        import_module("school.migrations.0007_demo_ne").populate(Page)

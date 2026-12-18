@@ -1,8 +1,8 @@
-{% load labels %}<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mini Mountain · School demo</title>
+{% load labels %}<!doctype html><html lang="{{ request.LANGUAGE_CODE }}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mini Mountain · School demo</title>
 <style>{% include "style.css" %}</style>
 <body><div class="strip">Independent demonstration · Fictional records only · Bharadashi-06, Jhapa</div>
 <header><a href="/" class="brand"><svg width="46" height="44" viewBox="0 0 48 44" aria-hidden="true"><circle cx="32" cy="10" r="8" fill="#f5ad48"/><path fill="#137970" d="M0 39L17 6l11 20 6-10 14 23Z"/><path fill="white" d="M9 31l8-16 8 16-8-7Z"/></svg>Mini Mountain<small>English Secondary School</small></a>
-<nav><form method="post" action="/language/">{% csrf_token %}<button>{% if request.session.np %}English{% else %}नेपाली{% endif %}</button></form><a href="/page/4/">{% label "About" %}</a><a href="/page/2/">{% label "Academics" %}</a><a href="/page/3/">{% label "Admissions" %}</a>
+<nav><form method="post" action="/language/"><input type="hidden" name="next" value="{{ request.get_full_path }}">{% csrf_token %}<button>{% if request.session.np %}English{% else %}नेपाली{% endif %}</button></form><a href="/page/4/">{% label "About" %}</a><a href="/page/2/">{% label "Academics" %}</a><a href="/page/3/">{% label "Admissions" %}</a>
 {% if user.is_authenticated %}<a href="/desk/">{% label "Dashboard" %}</a><form method="post" action="/logout/">{% csrf_token %}<button>{% label "Sign out" %}</button></form>{% else %}<a class="btn" href="/login/">{% label "Portal login" %} ↗</a>{% endif %}</nav></header>
 <main>{% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}{% load labels %}{% block content %}{% endblock %}</main>
 <footer>Mini Mountain　 /　 मिनी माउन्टेन　 •　 Unofficial preview</footer></body></html>

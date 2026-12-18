@@ -21,6 +21,9 @@ from .models import *
 class Login(LoginView):
     template_name = "login.html"
 
+    def get_form(self, form_class=None):
+        return translate_form(super().get_form(form_class))
+
     def post(self, request, *args, **kwargs):
         if limited(request, "auth"):
             return HttpResponse("Try again in a minute", status=429)
@@ -42,9 +45,13 @@ class Apply(forms.ModelForm):
 def home(request, pk=None):
     pages = Page.objects.order_by("pk")
     page = get_object_or_404(pages, pk=pk) if pk else None
+    if request.session.get("np"):
+        for record in list(pages) + ([page] if page else []):
+            record.name = record.name_ne or record.name
+            record.body = record.body_ne or record.body
     form = None
     if page and page.pk == 3:
-        form = Apply(request.POST or None)
+        form = translate_form(Apply(request.POST or None))
         if request.method == "POST":
             if limited(request, "apply"):
                 return HttpResponse(status=429)
@@ -69,10 +76,7 @@ def short():
     return forms.CharField(max_length=80)
 
 
-def day():
-    return forms.DateField(
-        initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"})
-    )
+from .locale import SchoolDate as day, translate_form
 
 
 def kinds(values):
@@ -115,7 +119,7 @@ def desk(request, pk=None, receipt=None):
             auto_id=label.replace(" ", "_") + "_id_%s",
         )
         form.fields.update(fields)
-        forms_by_name[label] = form
+        forms_by_name[label] = translate_form(form)
 
     enroll = dict(
         room=choice(rooms), roll=forms.IntegerField(min_value=1, max_value=32767)
@@ -142,7 +146,7 @@ def desk(request, pk=None, receipt=None):
         results = Result.objects.filter(enrollment__student=s).select_related(
             "exam__subject__room"
         )
-        results = results.order_by("exam__date")
+        results = results.order_by("exam__date", "pk")
         days = Attendance.objects.filter(enrollment__student=s).order_by("-date")
         if not academic:
             history = history.filter(
@@ -155,6 +159,13 @@ def desk(request, pk=None, receipt=None):
                 if family
                 else Q(pk=None) | Q(exam__in=exams, enrollment=e)
             )
+        previous = {}
+        for result in results:
+            if not result.development:
+                subject = result.exam.subject.name
+                if subject in previous:
+                    result.change = round(result.percent - previous[subject], 1)
+                previous[subject] = result.percent
         subjects = Subject.objects.filter(room=e.room)
         if not academic:
             subjects = subjects.filter(pk__in=assigned)
@@ -182,8 +193,12 @@ def desk(request, pk=None, receipt=None):
             )
             add(
                 "Update",
-                status=kinds("Active Transferred Graduated"),
-                bus=forms.ModelChoiceField(Bus.objects.all(), required=False),
+                status=forms.ChoiceField(
+                    choices=Student._meta.get_field("status").choices, initial=s.status
+                ),
+                bus=forms.ModelChoiceField(
+                    Bus.objects.all(), required=False, initial=s.bus
+                ),
             )
         if admin or cash:
             add(
@@ -289,6 +304,18 @@ def desk(request, pk=None, receipt=None):
             )
             due = balances()
             outstanding = sum(due.values())
+            if founder or cash:
+                by_class = {}
+                for student_id, level in Enrollment.objects.filter(
+                    current=True, student_id__in=due
+                ).values_list("student_id", "room__name"):
+                    by_class[level] = by_class.get(level, 0) + due[student_id]
+                ranking = sorted(by_class.items(), key=lambda pair: -pair[1])[:6]
+                maximum = ranking[0][1] if ranking else 1
+        if principal:
+            queue = Result.objects.filter(approved=None).select_related(
+                "enrollment__student", "exam__subject__room"
+            )[:10]
         q = request.GET.get("q", "").strip()[:80]
         room = request.GET.get("room", "")
         if room.isdecimal() and len(room) < 9:
@@ -311,9 +338,31 @@ def desk(request, pk=None, receipt=None):
                 headers={"Content-Disposition": 'attachment; filename="students.csv"'},
             )
             writer = csv.writer(response)
-            writer.writerow(["ID", "Name", "Status"])
-            for pupil in students:
-                writer.writerow([pupil.pk, "'" + pupil.name, pupil.status])
+            writer.writerow(["ID", "Name", "Status", "Room ID", "Roll", "Guardian"])
+
+            def safe(value):
+                return (
+                    "'" + value
+                    if value.lstrip().startswith(("=", "+", "-", "@"))
+                    else value
+                )
+
+            for pupil in students.select_related("guardian").prefetch_related(
+                "enrollment_set"
+            ):
+                active = next(
+                    (x for x in pupil.enrollment_set.all() if x.current), None
+                )
+                writer.writerow(
+                    [
+                        pupil.pk,
+                        safe(pupil.name),
+                        pupil.status,
+                        active.room_id if active else "",
+                        active.roll if active else "",
+                        safe(pupil.guardian.username),
+                    ]
+                )
             return response
         rows = Paginator(students, 15).get_page(request.GET.get("p"))
         params = request.GET.copy()
@@ -389,4 +438,12 @@ from django.views.decorators.http import require_POST
 @require_POST
 def language(request):
     request.session["np"] = not request.session.get("np")
-    return redirect("/desk/" if request.user.is_authenticated else "/")
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    target = request.POST.get("next", "/")
+    return redirect(
+        target
+        if target.startswith("/")
+        and url_has_allowed_host_and_scheme(target, {request.get_host()})
+        else "/"
+    )

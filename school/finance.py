@@ -10,7 +10,8 @@ from django.shortcuts import render, redirect
 from django.http import HttpResponseForbidden
 from django.views.decorators.cache import never_cache
 from django import forms
-from .models import Entry, Close, Fee, Enrollment, Audit, Student, HELD
+from .models import Entry, Close, Fee, Enrollment, Audit, HELD
+from .locale import SchoolDate, translate_form
 
 CASH = ("Payment", "Refund", "Expense", "Salary", *HELD)
 
@@ -22,6 +23,7 @@ def normalize(ref):
     return ref
 
 
+@transaction.atomic
 def post(actor, student, kind, amount, reference, note, source=None):
     if amount <= 0:
         raise ValueError("Amount must be positive.")
@@ -118,11 +120,15 @@ def bill(actor, day):
     return count
 
 
+def category(entry):
+    return entry.source.kind if entry.kind == "Reversal" else entry.kind
+
+
 def summarize(entries):
     totals = defaultdict(Decimal)
     net = Decimal(0)
     for entry in entries.select_related("source"):
-        kind = entry.source.kind if entry.kind == "Reversal" else entry.kind
+        kind = category(entry)
         totals[kind] += entry.amount
         if kind in CASH:
             net -= entry.amount
@@ -141,9 +147,7 @@ def balances():
 
 
 class Reconcile(forms.Form):
-    day = forms.DateField(
-        initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"})
-    )
+    day = SchoolDate()
     counted = forms.DecimalField(
         max_digits=14,
         decimal_places=2,
@@ -160,7 +164,7 @@ def statement(request):
         return HttpResponseForbidden()
     cash = "accountant" in roles
     today = timezone.localdate()
-    form = Reconcile(request.POST or None)
+    form = translate_form(Reconcile(request.POST or None))
     if request.method == "POST":
         if not cash:
             return HttpResponseForbidden()
@@ -189,8 +193,12 @@ def statement(request):
         return HttpResponseBadRequest("Use YYYY or YYYY-MM.")
     ledger = Entry.objects.filter(created__year=int(period[:4]))
     trend = []
+    months = defaultdict(Decimal)
+    for entry in ledger.select_related("source"):
+        if category(entry) in CASH:
+            months[timezone.localtime(entry.created).month] -= entry.amount
     for month in range(1, 13):
-        movement = summarize(ledger.filter(created__month=month))[1]
+        movement = months[month]
         trend.append((month, movement, abs(movement)))
     peak = max([v[2] for v in trend] + [1])
     if len(period) > 4:
