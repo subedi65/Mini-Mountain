@@ -1,0 +1,1 @@
+Node, Docker and psql absent. Django 5.2 on Python 3.13 combines forms, ORM, admin and session auth without a build server. SQLite supports a single local operator. Use PostgreSQL before concurrent deployment. Deterministic fixtures avoid contact data.

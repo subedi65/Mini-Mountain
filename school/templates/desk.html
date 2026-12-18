@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load labels %}{% block content %}
+<div class="layout"><aside>{{ user }}<br>{{ roles|join:", "|title }}
+<a href="/desk/">{% label "Overview" %}</a>{% if admin %}<a href="/manage/">School settings</a>{% endif %}
+{% if s %}{% if finance %}<a href="#fees">{% label "Fees" %}</a>{% endif %}<a href="#report">{% label "Results" %}</a><a href="#days">{% label "Attendance" %}</a>{% endif %}
+{% for label in forms_by_name %}{% if 'Publish' not in label %}<a href="#{{ label }}">{{ label }}</a>{% endif %}{% endfor %}</aside><section>
+<div class="tag">{{ today }} AD　 /　 {{ bs }} BS</div>
+{% if s %}<h1>{{ s }}</h1>
+<article class="card" id="identity">Mini Mountain · Demo student ID<h2>{{ s }}</h2>{{ e.room }} · Roll {{ e.roll }} · {{ s.status }}{% if academic %} · {{ s.bus|default:"No bus" }}{% endif %}
+<p>{% for old in history %}{{ old.room }} #{{ old.roll }}　{% endfor %}</p><button onclick="location.hash='identity';print()">Print ID</button></article>
+{% else %}<h1>{{ roles|join:" / "|title }} dashboard</h1>
+{% if total != None %}<div class="grid"><div class="card">{% label "Students" %}<h2>{{ total }}</h2></div><div class="card">Payments · NPR<h2>{{ income }}</h2></div><div class="card">Outstanding · NPR<h2>{{ outstanding }}</h2></div><div class="card">Expenses · NPR<h2>{{ expenses }}</h2></div></div>
+<details><summary>Daily ledger totals & enrollment</summary>{% for row in daily %}<p>{{ row.kind }}　{{ row.net }}</p>{% endfor %}{% for room in bars %}<div>{{ room.name }} <meter max="55" value="{{ room.n }}"></meter> {{ room.n }}</div>{% endfor %}</details>{% endif %}
+{% endif %}
+{% for label,f in forms_by_name.items %}{% if 'Publish' not in label %}<details id="{{ label }}" {% if f.errors %}open{% endif %}><summary>{{ label }}</summary><form method="post">{% csrf_token %}{{ f.as_p }}<button name="action" value="{{ label }}">{{ label }}</button></form></details>{% endif %}{% endfor %}
+{% if not s %}{% for leave in leaves %}<p>Leave · {{ leave.date }} · {{ leave.approved|yesno:"Approved,Pending" }}</p>{% endfor %}{% if not founder or rows %}<article class="card"><h2>{% label "Students" %} · {{ rows.paginator.count }}</h2><form class="row"><input aria-label="Search" name="q" placeholder="Name or ID" value="{{ q }}"><select name="room" aria-label="Class"><option value="">All classes</option>{% for r in rooms %}<option value="{{ r.pk }}" {% if r.pk|stringformat:"s" == room %}selected{% endif %}>{{ r }}</option>{% endfor %}</select><label><input type="checkbox" name="sort" {% if request.GET.sort %}checked{% endif %}> A–Z</label>{% if cash %}<label><input type="checkbox" name="due" {% if request.GET.due %}checked{% endif %}> Outstanding</label>{% endif %}<button>{% label "Search" %}</button>{% if admin %}<button name="export" value="1">CSV</button>{% endif %}</form>
+<table>{% for pupil in rows %}<tr><td><a href="/desk/{{ pupil.id }}/">{{ pupil }}</a></td><td>{{ pupil.status }}</td>{% if cash %}<td>NPR {{ pupil.balance }}</td>{% endif %}</tr>{% empty %}No matching students{% endfor %}</table>
+{% if rows.has_previous %}<a href="?{{ query }}&p={{ rows.previous_page_number }}">← Previous</a>{% endif %}　{{ rows.number }} / {{ rows.paginator.num_pages }}　{% if rows.has_next %}<a href="?{{ query }}&p={{ rows.next_page_number }}">Next →</a>{% endif %}</article>{% endif %}
+{% else %}
+{% if finance %}<article class="card" id="fees"><h2>{% label "Fees" %} · NPR {{ s.balance }} balance</h2><small>Negative amounts are credits. Use the same reference when retrying payments.</small><table><tr><th>Reference</th><th>Type</th><th>NPR</th></tr>{% for item in entries %}<tr><td>{{ item.reference }}<small>{{ item.created|date:"Y-m-d" }}</small></td><td>{{ item.kind }} {% if item.kind == 'Payment' %}<a href="receipt/{{ item.pk }}/">Receipt</a>{% endif %}</td><td>{{ item.amount }}</td></tr>{% endfor %}</table></article>{% endif %}
+<article class="card" id="report">Mini Mountain · {{ s }}<h2>{% label "Report card" %}</h2>{% for r in results %}<p>{{ r.exam }} · {{ r.marks }}/{{ r.exam.full }} · Pass mark {{ r.exam.passing }}<br>{{ r.feedback }}
+{% if r.approved %} · Published{% elif principal %}<form method="post">{% csrf_token %}<button name="action" value="Publish {{ r.pk }}">Approve & publish</button></form>{% else %} · Pending{% endif %}</p>{% empty %}<p>No results available</p>{% endfor %}<button onclick="location.hash='report';print()">Print report</button></article>
+{% for msg in thread %}<p class="card">{{ msg.sender }} · {{ msg.created }}<br>{{ msg.body }}</p>{% endfor %}
+{% for lesson in lessons %}<p class="card">{{ lesson.kind }} · {{ lesson.date }} · {{ lesson.subject }}<br><b>{{ lesson.name }}</b><br>{{ lesson.body }}</p>{% endfor %}
+{% if academic %}<article class="card" id="admit">Mini Mountain · Sample admit card<h2>{{ s }} / Roll {{ e.roll }}</h2>{% for exam in schedule %}<p>{{ exam.date }} · {{ exam }}</p>{% endfor %}<button onclick="location.hash='admit';print()">Print admit card</button></article>{% endif %}
+<article class="card" id="days"><h2>{% label "Attendance" %}</h2>{% for d in days %}<p>{{ d.date }}　{{ d.present|yesno:"Present,Absent" }}</p>{% empty %}No attendance recorded{% endfor %}</article>
+{% endif %}</section></div>
+<script>function reveal(){const el=document.getElementById(location.hash.slice(1));if(el instanceof HTMLDetailsElement)el.open=true}onhashchange=reveal;reveal()</script>
+{% endblock %}

@@ -1,0 +1,1 @@
+Local synthetic demo only. Read README and docs/PROGRESS.md first. Keep server-side scopes and append-only ledger. Run manage.py test and update progress after changes. Never commit secrets, databases or real records.

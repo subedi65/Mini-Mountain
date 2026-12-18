@@ -1,0 +1,2 @@
+# Verification
+Run sh mm test for Django integration tests. With Google Chrome installed run sh mm test school.tests school.browser for the combined suite. Both use temporary databases. Browser coverage includes login and logout for all roles, mobile overflow and parent navigation. Django tests cover registration through publication, ledger arithmetic, duplicates, promotion, role boundaries, applications, messages and lesson access. Manually check paper output, keyboard focus, translations, reset and CSV intake before relying on them.

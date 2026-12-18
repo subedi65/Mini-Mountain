@@ -1,0 +1,4 @@
+# Records and recovery
+Student keys persist across enrollment changes. One current row per pupil and unique rolls per room are enforced. Results and attendance reference enrollment. Ledger entries use signed decimal NPR. Charges increase balances, payments and discounts decrease them. Expenses have no student. Invoice uniqueness depends on student, category name and Gregorian month. Keep category names stable. Use a new debit or credit referencing the original transaction in its note for corrections. No edit or delete route exists for entries.
+
+Stop all processes before copying db.sqlite3 to a private backup outside Git. To restore, stop the server, preserve the current database separately, copy the chosen backup to db.sqlite3 in a matching checkout, run sh mm migrate and sh mm check, then reconcile counts and balances before resuming. Reset backups use .local-backup-* in the project root. Protect backups like live records.

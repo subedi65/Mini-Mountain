@@ -1,0 +1,2 @@
+# Request flow
+Django routes public pages and authenticated desk requests to school/views.py. Group membership, guardian links and subject assignments determine querysets and valid form choices. Writes and audit rows share atomic transactions. Django admin manages configuration and public copy. Templates render locally without CDNs. Kathmandu local dates are converted to BS for dashboard display. Keep one independent database per demo school. Introduce tenant keys and scoped constraints before sharing infrastructure.

@@ -1,0 +1,354 @@
+from datetime import date
+import csv
+from decimal import Decimal
+import nepali_datetime
+from django import forms
+from django.core.cache import cache
+from django.contrib import messages
+from django.contrib.auth.views import LoginView
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db import transaction, IntegrityError
+from django.db.models import Sum, Count, Q
+from django.http import HttpResponse, HttpResponseForbidden
+from django.shortcuts import render, redirect, get_object_or_404
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from .models import *
+
+
+class Login(LoginView):
+    template_name = "login.html"
+
+    def post(self, request, *args, **kwargs):
+        if limited(request, "auth"):
+            return HttpResponse("Try again in a minute", status=429)
+        return super().post(request, *args, **kwargs)
+
+
+def limited(request, key):
+    key += request.META["REMOTE_ADDR"]
+    cache.add(key, 0, 60)
+    return cache.incr(key) > 20
+
+
+class Apply(forms.ModelForm):
+    class Meta:
+        model = Application
+        fields = "__all__"
+
+
+def home(request, pk=None):
+    pages = Page.objects.order_by("pk")
+    page = get_object_or_404(pages, pk=pk) if pk else None
+    form = None
+    if page and page.pk == 3:
+        form = Apply(request.POST or None)
+        if request.method == "POST":
+            if limited(request, "apply"):
+                return HttpResponse(status=429)
+            if form.is_valid():
+                form.save()
+                messages.success(request, "Application received for demo review.")
+                return redirect(request.path)
+    return render(request, "home.html", locals())
+
+
+def choice(qs):
+    return forms.ModelChoiceField(qs)
+
+
+def money():
+    return forms.DecimalField(
+        min_value=Decimal("0.01"), decimal_places=2, max_digits=10
+    )
+
+
+def short():
+    return forms.CharField(max_length=80)
+
+
+def day():
+    return forms.DateField(
+        initial=timezone.localdate, widget=forms.DateInput(attrs={"type": "date"})
+    )
+
+
+def kinds(values):
+    return forms.ChoiceField(choices=[(v, v) for v in values.split()])
+
+
+def post(actor, student, kind, amount, reference, note):
+    if kind in ["Payment", "Discount", "Scholarship", "Credit"]:
+        amount = -amount
+    return Entry.objects.create(
+        actor=actor,
+        student=student,
+        kind=kind,
+        amount=amount,
+        reference=reference,
+        note=note,
+    )
+
+
+@never_cache
+@login_required
+def desk(request, pk=None, receipt=None):
+    user = request.user
+    roles = set(user.groups.values_list("name", flat=True))
+    admin = "admin" in roles
+    principal = "principal" in roles
+    cash = "accountant" in roles
+    founder = "founder" in roles
+    office = admin or principal or cash
+    rooms = Room.objects.order_by("pk")
+    assigned = Subject.objects.filter(teacher=user, teacher__groups__name="teacher")
+    scope = Q(guardian=user, guardian__groups__name="parent") | Q(
+        account=user, account__groups__name="student"
+    )
+    teaching = Q(enrollment__current=True, enrollment__room__subject__in=assigned)
+    students = Student.objects.all()
+    if not office:
+        students = students.filter(scope | teaching).distinct()
+        rooms = rooms.filter(
+            enrollment__current=True, enrollment__student__in=students
+        ).distinct()
+    today = timezone.localdate()
+    bs = nepali_datetime.date.from_datetime_date(today)
+    forms_by_name = {}
+    action = request.POST.get("action")
+
+    def add(label, **fields):
+        form = forms.Form(request.POST if action == label else None)
+        form.fields.update(fields)
+        forms_by_name[label] = form
+
+    enroll = dict(
+        room=choice(rooms), roll=forms.IntegerField(min_value=1, max_value=32767)
+    )
+    if pk:
+        s = get_object_or_404(students, pk=pk)
+        family = students.filter(scope, pk=pk).exists()
+        finance = office or family
+        academic = admin or principal or family
+        history = s.enrollment_set.select_related("room")
+        e = history.get(current=True)
+        exams = Exam.objects.filter(subject__in=assigned, subject__room=e.room)
+        if receipt:
+            if not finance:
+                return HttpResponseForbidden()
+            item = get_object_or_404(s.entry_set, pk=receipt, kind="Payment")
+            return render(request, "receipt.html", locals())
+        if finance:
+            entries = s.entry_set.order_by("-id")
+        results = Result.objects.filter(enrollment__student=s).select_related(
+            "exam__subject__room"
+        )
+        days = Attendance.objects.filter(enrollment__student=s).order_by("-date")
+        if not academic:
+            history = history.filter(
+                current=True, room__subject__in=assigned
+            ).distinct()
+            days = days.filter(enrollment__in=history)
+        if not (principal or admin):
+            results = results.filter(
+                Q(approved__isnull=False)
+                if family
+                else Q(pk=None) | Q(exam__in=exams, enrollment=e)
+            )
+        subjects = Subject.objects.filter(room=e.room)
+        if not academic:
+            subjects = subjects.filter(pk__in=assigned)
+        lessons = Lesson.objects.filter(subject__in=subjects).order_by("-date")
+        schedule = Exam.objects.filter(subject__in=subjects).order_by("date")
+        if family or assigned.filter(room=e.room).exists():
+            thread = Message.objects.filter(enrollment=e).order_by("-created")
+            add("Message", body=forms.CharField(widget=forms.Textarea, max_length=1000))
+        if admin:
+            add("Promote", **enroll)
+            add(
+                "Update",
+                status=kinds("Active Transferred Graduated"),
+                bus=forms.ModelChoiceField(Bus.objects.all(), required=False),
+            )
+        if admin or cash:
+            add(
+                "Invoice",
+                fee=choice(e.room.fee_set.all()),
+                month=forms.RegexField(
+                    r"^[0-9]{4}-(0[1-9]|1[0-2])$", label="Month (YYYY-MM)"
+                ),
+            )
+        if cash:
+            add(
+                "Record",
+                kind=kinds("Payment Refund Discount Scholarship Credit Debit"),
+                amount=money(),
+                reference=short(),
+                note=short(),
+            )
+        if assigned.filter(room=e.room).exists():
+            add("Attendance", date=day(), status=kinds("Present Absent"))
+            add(
+                "Marks",
+                exam=choice(exams),
+                marks=forms.IntegerField(min_value=0),
+                feedback=forms.CharField(required=False, max_length=150),
+            )
+        if principal:
+            pending = results.filter(approved=None)
+            for result in pending:
+                add(f"Publish {result.pk}")
+    else:
+        if assigned.exists():
+            add(
+                "Lesson",
+                subject=choice(assigned),
+                kind=kinds("Homework Routine Material"),
+                date=day(),
+                name=short(),
+                body=forms.CharField(widget=forms.Textarea, max_length=2000),
+            )
+        if roles:
+            add("Leave", date=day(), reason=short())
+            leaves = Leave.objects.filter(applicant=user)
+        if admin:
+            add(
+                "Register",
+                name=short(),
+                guardian=choice(User.objects.filter(groups__name="parent")),
+                **enroll,
+            )
+        if cash:
+            add(
+                "Expense",
+                category=kinds("Expense Salary"),
+                amount=money(),
+                reference=short(),
+                note=short(),
+            )
+        if founder or cash or admin:
+            total = Student.objects.count()
+            bars = Room.objects.annotate(
+                n=Count("enrollment", filter=Q(enrollment__current=True))
+            )
+            ledger = Entry.objects.all()
+            income = -(
+                ledger.filter(kind="Payment").aggregate(Sum("amount"))["amount__sum"]
+                or 0
+            )
+            expenses = (
+                ledger.filter(student=None).aggregate(Sum("amount"))["amount__sum"] or 0
+            )
+            daily = (
+                ledger.filter(created__date=today)
+                .values("kind")
+                .annotate(net=Sum("amount"))
+            )
+            due = Student.objects.annotate(net=Sum("entry__amount")).filter(net__gt=0)
+            outstanding = due.aggregate(Sum("net"))["net__sum"] or 0
+        q = request.GET.get("q", "").strip()[:80]
+        room = request.GET.get("room", "")
+        if room.isdecimal() and len(room) < 9:
+            students = students.filter(
+                enrollment__room_id=int(room), enrollment__current=True
+            )
+        students = students.filter(
+            Q(name__icontains=q) | Q(pk=int(q) if q.isdecimal() and len(q) < 10 else -1)
+        )
+        if cash and request.GET.get("due"):
+            students = students.filter(pk__in=due)
+        students = (
+            students.order_by("name", "pk")
+            if request.GET.get("sort")
+            else students.order_by("-id")
+        )
+        if admin and request.GET.get("export"):
+            response = HttpResponse(
+                content_type="text/csv",
+                headers={"Content-Disposition": 'attachment; filename="students.csv"'},
+            )
+            writer = csv.writer(response)
+            writer.writerow(["ID", "Name", "Status"])
+            for pupil in students:
+                writer.writerow([pupil.pk, "'" + pupil.name, pupil.status])
+            return response
+        rows = Paginator(students, 15).get_page(request.GET.get("p"))
+        params = request.GET.copy()
+        params.pop("p", None)
+        query = params.urlencode()
+    if request.method == "POST":
+        if action not in forms_by_name:
+            return HttpResponseForbidden()
+        form = forms_by_name[action]
+        if form.is_valid():
+            d = form.cleaned_data
+            target = request.path
+            try:
+                with transaction.atomic():
+                    if action == "Lesson":
+                        Lesson.objects.create(**d)
+                    elif action == "Message":
+                        Message.objects.create(enrollment=e, sender=user, **d)
+                    elif action == "Leave":
+                        Leave.objects.create(applicant=user, **d)
+                    elif action == "Register":
+                        s = Student.objects.create(
+                            name=d.pop("name"), guardian=d.pop("guardian")
+                        )
+                        Enrollment.objects.create(student=s, **d)
+                        target = f"/desk/{s.pk}/"
+                    elif action == "Promote":
+                        history.filter(current=True).update(current=False)
+                        Enrollment.objects.create(student=s, **d)
+                    elif action == "Update":
+                        Student.objects.filter(pk=pk).update(**d)
+                    elif action == "Invoice":
+                        fee = d["fee"]
+                        if fee.amount <= 0:
+                            raise ValueError("Configure a positive charge.")
+                        post(
+                            user,
+                            s,
+                            action,
+                            fee.amount,
+                            f"I-{pk}-{fee.name}-{d['month']}",
+                            str(fee.room),
+                        )
+                    elif action in ("Expense", "Record"):
+                        if action == "Expense":
+                            d["kind"] = d.pop("category")
+                        item = post(user, s if pk else None, **d)
+                        if item.kind == "Payment":
+                            target += f"receipt/{item.pk}/"
+                    elif action == "Attendance":
+                        Attendance.objects.create(
+                            enrollment=e,
+                            date=d["date"],
+                            present=d["status"] == "Present",
+                        )
+                    elif action == "Marks":
+                        if d["marks"] > d["exam"].full:
+                            raise ValueError("Marks exceed maximum.")
+                        Result.objects.create(enrollment=e, **d)
+                    else:
+                        pending.filter(pk=int(action.split()[1])).update(approved=user)
+                    Audit.objects.create(actor=user, action=f"{target} {action}")
+                messages.success(request, "Saved · " + action)
+                return redirect(target)
+            except IntegrityError:
+                form.add_error(
+                    None, "Duplicate record, roll or reference. Nothing saved."
+                )
+            except ValueError as err:
+                form.add_error(None, str(err))
+    return render(request, "desk.html", locals())
+
+
+from django.views.decorators.http import require_POST
+
+
+@require_POST
+def language(request):
+    request.session["np"] = not request.session.get("np")
+    return redirect("/desk/" if request.user.is_authenticated else "/")
