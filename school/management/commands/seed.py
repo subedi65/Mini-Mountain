@@ -18,7 +18,10 @@ class Command(BaseCommand):
         for role in "admin founder principal accountant teacher parent student".split():
             group = Group.objects.get_or_create(name=role)[0]
             u = User.objects.create_user(
-                role, password=local_key("MM_PASSWORD"), is_staff=role == "admin"
+                role,
+                password=local_key("demo-" + role),
+                email=role + "@example.invalid",
+                is_staff=role == "admin",
             )
             u.groups.add(group)
             users[role] = u

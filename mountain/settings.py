@@ -46,6 +46,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "school.security.account_guard",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -135,7 +136,8 @@ def local_key(name):
     return path.read_text().strip()
 
 
-SECRET_KEY = local_key("MM_SECRET")
+DEMO = os.getenv("MM_ENV", "demo") == "demo"
+SECRET_KEY = local_key("MM_SECRET") if DEMO else os.environ["MM_SECRET"]
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 INSTALLED_APPS += ["school"]
 LOGIN_URL = "/login/"
@@ -146,3 +148,46 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 
 # Serialize SQLite read/check/write transactions, including refunds and day closing.
 DATABASES["default"]["OPTIONS"] = {"transaction_mode": "IMMEDIATE", "timeout": 20}
+
+STATIC_ROOT = BASE_DIR / "static-root"
+MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_URL = "/media/"
+FILE_UPLOAD_PERMISSIONS = 0o600
+SESSION_SAVE_EVERY_REQUEST = True
+PASSWORD_RESET_TIMEOUT = 1800
+DEFAULT_FROM_EMAIL = "demo@example.invalid"
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / ".local-mail"
+if not DEMO:
+    from django.core.exceptions import ImproperlyConfigured
+
+    if len(SECRET_KEY) < 50:
+        raise ImproperlyConfigured("Configure a private MM_SECRET")
+    ALLOWED_HOSTS = os.environ["MM_HOSTS"].split(",")
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ["PGDATABASE"],
+            "USER": os.environ["PGUSER"],
+            "PASSWORD": os.environ["PGPASSWORD"],
+            "HOST": os.environ["PGHOST"],
+            "PORT": os.getenv("PGPORT", "5432"),
+            "OPTIONS": {"sslmode": "verify-full"},
+        }
+    }
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = True
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.getenv("MM_SMTP_HOST", "localhost")
+    EMAIL_USE_TLS = True
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"private": {"()": "mountain.logging_safe.PrivateFormatter"}},
+    "handlers": {"events": {"class": "logging.StreamHandler", "formatter": "private"}},
+    "loggers": {
+        k: {"handlers": ["events"], "level": "WARNING", "propagate": False}
+        for k in ("django.request", "django.server", "django.security")
+    },
+}

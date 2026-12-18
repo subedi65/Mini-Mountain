@@ -441,3 +441,17 @@ class RollChange(m.Model):
     after = m.CharField(max_length=12)
     reason = m.CharField(max_length=150)
     created = m.DateTimeField(auto_now_add=True)
+
+
+class AccessState(m.Model):
+    user = m.OneToOneField(User, on_delete=m.CASCADE)
+    temporary = m.BooleanField(default=False)
+    otp = m.CharField(blank=True, max_length=64)
+    counter = m.BigIntegerField(default=-1)
+    epoch = m.PositiveIntegerField(default=0)
+
+
+class AuthEvent(m.Model):
+    username = m.CharField(max_length=150)
+    event = m.CharField(max_length=60)
+    created = m.DateTimeField(auto_now_add=True, db_index=True)

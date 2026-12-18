@@ -18,7 +18,11 @@ from django.views.decorators.cache import never_cache
 from .models import *
 
 
+from .security import SignIn
+
+
 class Login(LoginView):
+    authentication_form = SignIn
     template_name = "login.html"
 
     def get_form(self, form_class=None):

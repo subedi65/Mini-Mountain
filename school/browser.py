@@ -54,7 +54,7 @@ class Browser(StaticLiveServerTestCase):
             ]:
                 page.goto(self.live_server_url + "/login/")
                 page.fill("#id_username", role)
-                page.fill("#id_password", local_key("MM_PASSWORD"))
+                page.fill("#id_password", local_key("demo-" + role))
                 page.get_by_text("Sign in").click()
                 page.wait_for_url("**/desk/")
                 fits()

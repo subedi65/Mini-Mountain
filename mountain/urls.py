@@ -5,6 +5,7 @@ from school.academics import academics, cards
 from school.registry import registry
 from school.progress import workflow, history_csv
 from school.attendance import roll, personnel
+from school import security
 from school.books import books
 from school.finance import statement
 from school.views import home, desk, Login, language
@@ -19,6 +20,17 @@ urlpatterns = [
     path("history/<int:pk>/", history_csv),
     path("roll/", roll),
     path("personnel/", personnel),
+    path("accounts/", security.accounts),
+    path("accounts/<int:pk>/", security.accounts),
+    path("factor/", security.factor),
+    path("password/", security.Change.as_view()),
+    path("reset/", security.Reset.as_view()),
+    path(
+        "recover/<uidb64>/<token>/",
+        security.Confirm.as_view(),
+        name="password_reset_confirm",
+    ),
+    path("health/", security.health),
     path("books/", books),
     path("finance/", statement),
     path("language/", language),
@@ -36,4 +48,7 @@ urlpatterns = [
 from django.contrib.staticfiles.views import serve
 from django.urls import re_path
 
-urlpatterns += [re_path(r"^static/(?P<path>admin/.*)$", serve, {"insecure": True})]
+from django.conf import settings
+
+if settings.DEMO:
+    urlpatterns += [re_path(r"^static/(?P<path>admin/.*)$", serve, {"insecure": True})]
