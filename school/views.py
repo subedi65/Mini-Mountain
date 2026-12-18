@@ -1,3 +1,4 @@
+from .academics import fields, build
 from datetime import date
 import csv
 from decimal import Decimal
@@ -141,6 +142,7 @@ def desk(request, pk=None, receipt=None):
         results = Result.objects.filter(enrollment__student=s).select_related(
             "exam__subject__room"
         )
+        results = results.order_by("exam__date")
         days = Attendance.objects.filter(enrollment__student=s).order_by("-date")
         if not academic:
             history = history.filter(
@@ -224,8 +226,7 @@ def desk(request, pk=None, receipt=None):
             add(
                 "Marks",
                 exam=choice(exams),
-                marks=forms.IntegerField(min_value=0),
-                feedback=forms.CharField(required=False, max_length=150),
+                **fields(False),
             )
         if principal:
             pending = results.filter(approved=None)
@@ -367,9 +368,7 @@ def desk(request, pk=None, receipt=None):
                             present=d["status"] == "Present",
                         )
                     elif action == "Marks":
-                        if d["marks"] > d["exam"].full:
-                            raise ValueError("Marks exceed maximum.")
-                        Result.objects.create(enrollment=e, **d)
+                        build(e, **d).save()
                     else:
                         pending.filter(pk=int(action.split()[1])).update(approved=user)
                     Audit.objects.create(actor=user, action=f"{target} {action}")

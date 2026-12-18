@@ -1,7 +1,7 @@
 from django.contrib import admin
 from .models import *
 
-admin.site.register([Page, Application, Bus, Room, Fee, Subject, Exam])
+admin.site.register([Page, Application, Bus, Room])
 
 from django.shortcuts import redirect
 
@@ -25,3 +25,48 @@ class LeaveAdmin(admin.ModelAdmin):
 class DayAdmin(admin.ModelAdmin):
     list_display = ("staff", "date", "status")
     list_filter = ("date", "status")
+
+
+@admin.register(Exam)
+class ExamAdmin(admin.ModelAdmin):
+    list_display = ("name", "subject", "date", "start", "venue", "full", "passing")
+    list_filter = ("name", "subject__room")
+    search_fields = ("subject__name", "name", "subject__room__name")
+
+    def get_readonly_fields(self, request, obj=None):
+        return (
+            (
+                "name",
+                "subject",
+                "full",
+                "passing",
+                "scale",
+                "internal_max",
+                "practical_max",
+            )
+            if obj and obj.result_set.exists()
+            else ()
+        )
+
+
+@admin.register(Subject)
+class AssignmentAdmin(admin.ModelAdmin):
+    list_display = ("room", "name", "teacher")
+    list_filter = ("room", "teacher")
+
+    def get_readonly_fields(self, request, obj=None):
+        return ("room", "name") if obj and obj.exam_set.exists() else ()
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "teacher":
+            kwargs["queryset"] = User.objects.filter(groups__name="teacher")
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+@admin.register(Fee)
+class FeeAdmin(admin.ModelAdmin):
+    list_display = ("room", "name", "amount", "starts", "ends", "interval", "aid")
+    list_filter = ("room", "name", "aid")
+
+    def get_readonly_fields(self, request, obj=None):
+        return ("room", "name") if obj else ()

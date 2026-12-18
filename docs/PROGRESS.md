@@ -4,3 +4,4 @@ Implemented and exercised the acceptance path, seven logins, seeded database and
 Combined test run passed three Django tests and one Chrome test. No deployment. Currently preparing local evaluation. CSV intake, reset, printed paper, BS edge dates, office edits and every financial variation still need dedicated tests. CMS navigation assumes original page IDs. Fees are manual per month. Reference uniqueness cannot catch retries with different references. The founder sees gross payment totals including opening fixtures. Localization is partial. Prioritize the controls and gaps in ROADMAP.md before a real pilot.
 
 Finance milestone — 11 Django tests passed. Recurrence is opt-in. Cash close and linked adjustments use serialized SQLite transactions. Local data migration pending verification.
+Academic milestone — four targeted tests passed for component grading, permissions, preschool evaluation, printing and approvals.

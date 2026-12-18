@@ -149,7 +149,54 @@ class Subject(Named):
         return f"{self.room} / {self.name}"
 
 
+def bands():
+    return {
+        "90": "A+",
+        "80": "A",
+        "70": "B+",
+        "60": "B",
+        "50": "C+",
+        "40": "C",
+        "0": "D",
+    }
+
+
 class Exam(Named):
+    start = m.TimeField(null=True, blank=True)
+    venue = m.CharField(max_length=60, blank=True)
+    internal_max = m.PositiveSmallIntegerField(default=0)
+    practical_max = m.PositiveSmallIntegerField(default=0)
+    scale = m.JSONField(
+        default=bands, help_text="Minimum percentage to grade, including zero."
+    )
+
+    @property
+    def written_max(self):
+        return self.full - self.internal_max - self.practical_max
+
+    def clean(self):
+        if None not in (self.full, self.passing, self.internal_max, self.practical_max):
+            if not self.full or self.written_max < 0 or self.passing > self.full:
+                raise ValidationError("Check total, pass and component marks.")
+        if (
+            not isinstance(self.scale, dict)
+            or "0" not in self.scale
+            or any(
+                not k.isascii()
+                or not k.isdigit()
+                or len(k) > 3
+                or int(k) > 100
+                or str(int(k)) != k
+                or not isinstance(v, str)
+                or not v.strip()
+                or len(v) > 20
+                for k, v in self.scale.items()
+            )
+        ):
+            raise ValidationError(
+                "Grades need integer percentage thresholds 0–100 and short labels."
+            )
+
     subject = link(Subject)
     date = m.DateField()
     full = m.PositiveSmallIntegerField(default=100)
@@ -159,7 +206,50 @@ class Exam(Named):
         return f"{self.name} · {self.subject}"
 
 
+DEVELOPMENT = [(x, x) for x in ["Emerging", "Developing", "Independent"]]
+
+
 class Result(m.Model):
+    internal = m.PositiveSmallIntegerField(default=0)
+    practical = m.PositiveSmallIntegerField(default=0)
+    development = m.CharField(max_length=20, choices=DEVELOPMENT, blank=True)
+
+    @property
+    def percent(self):
+        return round(100 * self.marks / self.exam.full, 1) if self.exam.full else 0
+
+    @property
+    def grade(self):
+        if self.development:
+            return self.development
+        return self.exam.scale[
+            str(
+                max(
+                    int(k)
+                    for k in self.exam.scale
+                    if self.marks * 100 >= int(k) * self.exam.full
+                )
+            )
+        ]
+
+    @property
+    def written(self):
+        return self.marks - self.internal - self.practical
+
+    def clean(self):
+        if self.exam.subject.room_id != self.enrollment.room_id:
+            raise ValidationError("Class mismatch.")
+        if (
+            not 0 <= self.written <= self.exam.written_max
+            or not 0 <= self.internal <= self.exam.internal_max
+            or not 0 <= self.practical <= self.exam.practical_max
+        ):
+            raise ValidationError("Marks exceed component limits.")
+        if self.development and (not self.feedback or self.marks):
+            raise ValidationError(
+                "Use feedback without scores for developmental assessment."
+            )
+
     enrollment = link(Enrollment)
     exam = link(Exam)
     marks = m.PositiveSmallIntegerField()

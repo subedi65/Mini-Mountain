@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load labels %}{% block content %}
 <div class="layout"><aside>{{ user }}<br>{{ roles|join:", "|title }}
-<a href="/desk/">{% label "Overview" %}</a>{% if total != None or cash or founder or admin %}<a href="/finance/">Statements & cash</a>{% endif %}{% if admin %}<a href="/manage/">School settings</a>{% endif %}
+<a href="/desk/">{% label "Overview" %}</a>{% if principal or admin or "teacher" in roles %}<a href="/exams/">{% label "Examinations" %}</a>{% endif %}{% if cash or founder or admin %}<a href="/finance/">Statements & cash</a>{% endif %}{% if admin %}<a href="/manage/">School settings</a>{% endif %}
 {% if s %}{% if finance %}<a href="#fees">{% label "Fees" %}</a>{% endif %}<a href="#report">{% label "Results" %}</a><a href="#days">{% label "Attendance" %}</a>{% endif %}
 {% for label in forms_by_name %}{% if 'Publish' not in label %}<a href="#{{ label }}">{{ label }}</a>{% endif %}{% endfor %}</aside><section>
 <div class="tag">{{ today }} AD　 /　 {{ bs }} BS</div>
@@ -17,11 +17,11 @@
 {% if rows.has_previous %}<a href="?{{ query }}&p={{ rows.previous_page_number }}">← Previous</a>{% endif %}　{{ rows.number }} / {{ rows.paginator.num_pages }}　{% if rows.has_next %}<a href="?{{ query }}&p={{ rows.next_page_number }}">Next →</a>{% endif %}</article>{% endif %}
 {% else %}
 {% if finance %}<article class="card" id="fees"><h2>{% label "Fees" %} · NPR {{ s.balance }} balance</h2><small>Refundable cash held · NPR {{ s.held }}. Negative fee balances are advances. Use the same reference when retrying payments.</small><table><tr><th>Reference</th><th>Type</th><th>NPR</th></tr>{% for item in entries %}<tr><td>{{ item.reference }}<small>{{ item.created|date:"Y-m-d" }}</small></td><td>{{ item.kind }} {% if item.source %}→ {{ item.source.reference }}{% endif %} {% if item.kind == 'Payment' or item.kind == 'Invoice' or item.kind == 'Deposit received' or item.kind == 'Deposit return' or item.kind == 'Refund' %}<a href="receipt/{{ item.pk }}/">Print</a>{% endif %}</td><td>{{ item.amount }}</td></tr>{% endfor %}</table></article>{% endif %}
-<article class="card" id="report">Mini Mountain · {{ s }}<h2>{% label "Report card" %}</h2>{% for r in results %}<p>{{ r.exam }} · {{ r.marks }}/{{ r.exam.full }} · Pass mark {{ r.exam.passing }}<br>{{ r.feedback }}
+<article class="card" id="report">Mini Mountain · {{ s }}<h2>{% label "Report card" %}</h2>{% for r in results %}<p>{{ r.exam }} · {% include 'score.html' %}
 {% if r.approved %} · Published{% elif principal %}<form method="post">{% csrf_token %}<button name="action" value="Publish {{ r.pk }}">Approve & publish</button></form>{% else %} · Pending{% endif %}</p>{% empty %}<p>No results available</p>{% endfor %}<button onclick="location.hash='report';print()">Print report</button></article>
 {% for msg in thread %}<p class="card">{{ msg.sender }} · {{ msg.created }}<br>{{ msg.body }}</p>{% endfor %}
 {% for lesson in lessons %}<p class="card">{{ lesson.kind }} · {{ lesson.date }} · {{ lesson.subject }}<br><b>{{ lesson.name }}</b><br>{{ lesson.body }}</p>{% endfor %}
-{% if academic %}<article class="card" id="admit">Mini Mountain · Sample admit card<h2>{{ s }} / Roll {{ e.roll }}</h2>{% for exam in schedule %}<p>{{ exam.date }} · {{ exam }}</p>{% endfor %}<button onclick="location.hash='admit';print()">Print admit card</button></article>{% endif %}
+{% if academic %}<article class="card" id="admit">Mini Mountain · Sample admit card<h2>{{ s }} / Roll {{ e.roll }}</h2>{% for exam in schedule %}<p>{{ exam.date }} {{ exam.start|default:"" }} {{ exam.venue }} · {{ exam }}</p>{% endfor %}<button onclick="location.hash='admit';print()">Print admit card</button></article>{% endif %}
 <article class="card" id="days"><h2>{% label "Attendance" %}</h2>{% for d in days %}<p>{{ d.date }}　{{ d.present|yesno:"Present,Absent" }}</p>{% empty %}No attendance recorded{% endfor %}</article>
 {% endif %}</section></div>
 <script>function reveal(){const el=document.getElementById(location.hash.slice(1));if(el instanceof HTMLDetailsElement)el.open=true}onhashchange=reveal;reveal()</script>

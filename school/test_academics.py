@@ -1,0 +1,79 @@
+from django.core.management import call_command
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from .models import Exam, Enrollment, Result, User
+
+
+class Academics(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed")
+        cls.exam = Exam.objects.get(pk=2)
+        cls.exam.internal_max = 20
+        cls.exam.practical_max = 10
+        cls.exam.scale = {"0": "Practice", "75": "Strong"}
+        cls.exam.save()
+        cls.a, cls.b = Enrollment.objects.filter(room_id=1)[:2]
+
+    def login(self, name):
+        self.client.force_login(User.objects.get(username=name))
+
+    def test_bulk(self):
+        self.login("teacher")
+        data = {
+            f"{self.a.pk}-marks": 55,
+            f"{self.a.pk}-internal": 15,
+            f"{self.a.pk}-practical": 10,
+            f"{self.b.pk}-marks": 71,
+        }
+        self.assertContains(self.client.post("/exams/2/", data), "component limits")
+        self.assertFalse(self.exam.result_set.exists())
+        data[f"{self.b.pk}-marks"] = 63
+        self.assertEqual(self.client.post("/exams/2/", data).status_code, 302)
+        self.client.post("/exams/2/", data)
+        self.assertEqual(self.exam.result_set.count(), 2)
+        result = self.exam.result_set.get(enrollment=self.a)
+        self.assertEqual((result.marks, result.grade), (80, "Strong"))
+        self.login("principal")
+        self.assertNotContains(self.client.get("/exams/2/report/"), "Strong")
+        self.client.post(
+            f"/desk/{self.a.student_id}/", {"action": f"Publish {result.pk}"}
+        )
+        self.assertContains(self.client.get("/exams/2/report/"), "Strong")
+        self.assertContains(
+            self.client.get("/exams/2/admit/"),
+            "Roll ",
+            count=Enrollment.objects.filter(room_id=1).count(),
+        )
+
+    def test_scope(self):
+        self.login("teacher")
+        self.assertEqual(self.client.post("/exams/5/", {}).status_code, 404)
+        self.assertEqual(self.client.get("/exams/2/report/").status_code, 403)
+        self.assertNotContains(self.client.get("/exams/2/"), "Outstanding NPR")
+        self.login("principal")
+        self.assertContains(self.client.get("/exams/2/"), "Outstanding NPR")
+        self.assertEqual(self.client.post("/exams/2/", {}).status_code, 403)
+        for name in ["parent", "student", "accountant", "founder"]:
+            self.login(name)
+            self.assertEqual(self.client.get("/exams/2/").status_code, 403)
+
+    def test_development(self):
+        self.login("teacher")
+        self.client.post(
+            "/exams/2/",
+            {
+                f"{self.a.pk}-development": "Independent",
+                f"{self.a.pk}-feedback": "Reads aloud",
+            },
+        )
+        self.assertEqual(self.exam.result_set.get().grade, "Independent")
+
+    def test_criteria(self):
+        self.exam.scale = {"60": "B"}
+        with self.assertRaises(ValidationError):
+            self.exam.full_clean()
+        self.exam.scale = {"0": "D"}
+        self.exam.passing = 101
+        with self.assertRaises(ValidationError):
+            self.exam.full_clean()
