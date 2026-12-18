@@ -69,4 +69,24 @@ class FeeAdmin(admin.ModelAdmin):
     list_filter = ("room", "name", "aid")
 
     def get_readonly_fields(self, request, obj=None):
-        return ("room", "name") if obj else ()
+        return (
+            ("room", "name", "amount", "aid", "bs")
+            if obj and obj.rate_set.exists()
+            else (("room", "name") if obj else ())
+        )
+
+
+@admin.register(Account)
+class ChartAdmin(admin.ModelAdmin):
+    list_display = ("code", "name", "category")
+
+    def get_readonly_fields(self, request, obj=None):
+        return ("code", "category") if obj else ()
+
+
+@admin.register(Rate)
+class RateAdmin(admin.ModelAdmin):
+    list_display = ("fee", "effective", "amount", "aid", "reason")
+
+    def has_change_permission(self, request, obj=None):
+        return False

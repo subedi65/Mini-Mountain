@@ -20,7 +20,14 @@ class Finance(TestCase):
         Enrollment.objects.create(student=cls.s, room=cls.f.room, roll=98)
 
     def put(self, kind, amount, ref, source=None):
-        return post(self.actor, self.s, kind, D(amount), ref, "test", source)
+        from .finance import review, Request
+
+        task = post(self.actor, self.s, kind, D(amount), ref, "test", source)
+        if isinstance(task, Request):
+            review(
+                User.objects.get(username="founder"), task.pk, "Approve", "Confirmed"
+            )
+        return task
 
     def test_schedule(self):
         self.f.starts = date(2027, 1, 1)
@@ -177,3 +184,61 @@ class Finance(TestCase):
         self.s.scholarship = 100
         self.f.aid = True
         self.assertEqual(invoice(self.actor, self.s, self.f, "2027-05")[0].amount, 0)
+
+    def test_allocation_and_advance(self):
+        from .ledger import settle
+
+        a = invoice(self.actor, self.s, self.f, "2027-01")[0]
+        b = invoice(self.actor, self.s, self.f, "2027-02")[0]
+        post(self.actor, self.s, "Payment", D("1900"), "direct", "cash", targets=[b.pk])
+        first, second, payment = settle(self.s.entry_set.order_by("pk"))
+        self.assertEqual(payment.allocations, [(b.pk, 1500), (a.pk, 400)])
+        self.assertEqual(first.remaining, 1100)
+        self.put("Payment", "1200", "ahead")
+        self.assertEqual(settle(self.s.entry_set.order_by("pk"))[-1].advance, 100)
+        invoice(self.actor, self.s, self.f, "2027-03")
+        self.assertEqual(settle(self.s.entry_set.order_by("pk"))[-1].remaining, 1400)
+
+    def test_independent_decision(self):
+        from .finance import review
+        from django.core.exceptions import PermissionDenied
+
+        payment = self.put("Payment", "70", "p")
+        task = post(self.actor, self.s, "Refund", D(30), "back", "refund", payment)
+        self.assertEqual(self.s.balance(), -70)
+        with self.assertRaises(PermissionDenied):
+            review(self.actor, task.pk, "Approve", "self")
+        founder = User.objects.get(username="founder")
+        review(founder, task.pk, "Approve", "verified")
+        self.assertEqual(self.s.balance(), -40)
+        with self.assertRaises(ValueError):
+            review(founder, task.pk, "Approve", "again")
+
+    def test_bs_and_rates(self):
+        from .ledger import Rate
+        from .locale import period_start
+
+        self.f.bs = True
+        self.f.save()
+        Rate.objects.create(
+            fee=self.f, effective=period_start("BS 2083-02"), amount=1600, reason="demo"
+        )
+        self.assertEqual(
+            invoice(self.actor, self.s, self.f, "BS 2083-01")[0].amount, 1500
+        )
+        self.assertEqual(
+            invoice(self.actor, self.s, self.f, "BS २०८३-०२")[0].amount, 1600
+        )
+
+    def test_books(self):
+        from .ledger import totals
+
+        trial = totals(Entry.objects.all())
+        self.assertEqual(sum(a - b for a, b in trial.values()), 0)
+        self.client.force_login(User.objects.get(username="founder"))
+        self.assertContains(self.client.get("/books/"), "Trial balance")
+        self.client.post("/books/", dict(decision="Close", reason="verified"))
+        with self.assertRaises(ValueError):
+            self.put("Payment", "10", "late")
+        self.client.post("/books/", dict(decision="Reopen", reason="authorized"))
+        self.put("Payment", "10", "late")

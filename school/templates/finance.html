@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load labels %}{% block content %}
-<div class="row hide"><a href="/desk/">← {% label 'Dashboard' %}</a><button onclick="print()">{% label "Print statement" %}</button></div>
+<div class="row hide"><a href="/desk/">← {% label 'Dashboard' %}</a><a href="/books/">Accounting & approvals</a><button onclick="print()">{% label "Print statement" %}</button></div>
 <p class="tag">Mini Mountain / Kathmandu · NPR</p><h1>Cash statement · {{ period }}</h1>
 <form class="row"><label>Year or month <input name="period" value="{{ period }}" pattern="20[0-9]{2}(-(0[1-9]|1[0-2]))?"></label><button>{% label "View" %}</button><a href="?period={{ period|slice:':4' }}">Annual statement</a></form>
 <div class="grid"><div class="card">Period net cash<h2>{{ net|floatformat:2 }}</h2></div><div class="card">Today’s net cash<h2>{{ today_net|floatformat:2 }}</h2></div><div class="card">Current outstanding<h2>{{ outstanding|floatformat:2 }}</h2>{{ due|length }} pupils {% if cash %}<a href="/desk/?due=on">Review →</a>{% endif %}</div></div>

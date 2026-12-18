@@ -143,6 +143,10 @@ class Command(BaseCommand):
                 post("Deposit", 500, f"D-{i}")
         for model, rows in [(Entry, entries), (Attendance, days), (Result, results)]:
             model.objects.bulk_create(rows)
+        from school.chart import opening
+        from django.apps import apps
+
+        opening(apps)
         for line in """News & announcements|Family reading morning • Bring a favourite story to the library on 12 February.
 Academic programs|Nursery, LKG and UKG explore language through play. Classes 1–10 combine literacy, mathematics, science and creative projects.
 Admissions|Choose a class and submit a fictional enquiry below. The demo office reviews submissions locally.

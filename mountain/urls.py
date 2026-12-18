@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.contrib.auth.views import LogoutView
 from school.academics import academics, cards
 from school.registry import registry
+from school.books import books
 from school.finance import statement
 from school.views import home, desk, Login, language
 
@@ -12,6 +13,7 @@ urlpatterns = [
     path("exams/<int:pk>/<str:kind>/", cards),
     path("registry/", registry),
     path("registry/<int:pk>/", registry),
+    path("books/", books),
     path("finance/", statement),
     path("language/", language),
     path("", home),

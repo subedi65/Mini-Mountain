@@ -79,6 +79,7 @@ HELD = ("Deposit received", "Deposit return")
 
 
 class Fee(Named):
+    bs = m.BooleanField(default=False, verbose_name="Bill by BS calendar")
     starts = m.DateField(
         null=True,
         blank=True,
@@ -132,6 +133,9 @@ class Journal(m.QuerySet):
 
 
 class Entry(m.Model):
+    targets = m.JSONField(default=list, blank=True)
+    expense = link("Account", null=True)
+    policy = link("Rate", null=True)
     objects = Journal.as_manager()
 
     class Meta:
@@ -153,10 +157,19 @@ class Entry(m.Model):
 
     source = link("self", null=True, blank=True, related_name="adjustments")
 
+    from django.db import transaction
+
+    @transaction.atomic
     def save(self, *args, **kwargs):
         if not self._state.adding:
             raise ValidationError("Post a reversal instead.")
+        from .ledger import guard
+        from .chart import pair
+
+        guard()
+        kwargs["force_insert"] = True
         super().save(*args, **kwargs)
+        pair(self)
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Post a reversal instead.")
@@ -170,7 +183,7 @@ class Entry(m.Model):
     reference = m.CharField(max_length=150, unique=True)
     note = m.CharField(max_length=150)
     amount = m.DecimalField(max_digits=12, decimal_places=2)
-    created = m.DateTimeField(auto_now_add=True)
+    created = m.DateTimeField(auto_now_add=True, db_index=True)
 
 
 class Subject(Named):
@@ -366,3 +379,6 @@ class StaffProfile(m.Model):
     display_name = m.CharField(max_length=100)
     position = m.CharField(max_length=100)
     joined = m.DateField(blank=True, null=True)
+
+
+from .ledger import Account, Rate, Voucher, Request, PeriodEvent, Mutex

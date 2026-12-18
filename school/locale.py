@@ -45,3 +45,29 @@ class SchoolDate(forms.DateField):
             except (ValueError, TypeError, OverflowError, IndexError, KeyError):
                 raise forms.ValidationError(_("Check the BS date."))
         return super().to_python(value)
+
+
+def digits(value):
+    return value.translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+
+
+def month_parts(day, bs):
+    value = nepali_datetime.date.from_datetime_date(day) if bs else day
+    return value.year, value.month, value.day
+
+
+def period_start(value):
+    from datetime import date
+    import re
+
+    value = digits(value.strip().upper())
+    if not re.fullmatch(r"(BS )?[0-9]{4}-(0[1-9]|1[0-2])", value):
+        raise ValueError("Expected YYYY-MM or BS YYYY-MM.")
+    try:
+        if value.startswith("BS "):
+            return nepali_datetime.date(
+                *map(int, value[3:].split("-")), 1
+            ).to_datetime_date()
+        return date.fromisoformat(value + "-01")
+    except (OverflowError, IndexError, KeyError, ValueError):
+        raise ValueError("Unsupported billing month.")

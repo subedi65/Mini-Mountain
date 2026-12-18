@@ -10,3 +10,5 @@ Baseline 22034aa retained. Finance milestone a244846 added recurring billing, ai
 - Approval and publication occur together. Entries have no revise-and-resubmit workflow. Matching exam names group term printouts. Developmental assessment uses one level plus feedback per subject. Certificates state enrollment status only.
 - Translation infrastructure and public copy are bilingual. Secondary forms, report wording, validation and configuration still have English text. Gregorian billing periods only. Paper, assistive technology and native-language review remain outstanding.
 - SQLite is intended for this local demo. Shared demo credentials, process-local throttling and local file access require production redesign. Next prioritize independent controls for finance and academic sign-off.
+
+Phase 3 finance checkpoint — 30 Django tests passed on isolated SQLite. Voucher pairs, effective monthly rates, settlement priority, approvals, monthly locks and BS billing added. Working database still at 0008 pending integrated migration.

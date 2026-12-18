@@ -11,7 +11,58 @@ from django.http import HttpResponseForbidden
 from django.views.decorators.cache import never_cache
 from django import forms
 from .models import Entry, Close, Fee, Enrollment, Audit, HELD
-from .locale import SchoolDate, translate_form
+from .locale import SchoolDate, translate_form, period_start, month_parts, digits
+from .ledger import Request, guard, lock, is_closed, Rate, Account
+from django.core.exceptions import PermissionDenied
+from .models import Student
+
+RESTRICTED = {
+    "Refund",
+    "Reversal",
+    "Deposit return",
+    "Discount",
+    "Scholarship",
+    "Credit",
+}
+
+
+@transaction.atomic
+def review(actor, pk, decision, reason):
+    guard()
+    task = Request.objects.select_for_update().get(pk=pk)
+    if not actor.groups.filter(name="founder").exists() or actor == task.maker:
+        raise PermissionDenied()
+    if (
+        task.decision != "Pending"
+        or decision not in ["Approve", "Reject"]
+        or not reason.strip()
+    ):
+        raise ValueError("Already decided or missing decision details.")
+    if decision == "Approve" and task.kind == "Aid terms":
+        scholarship, sibling = map(int, task.note.split("/"))
+        Student.objects.filter(pk=task.student_id).update(
+            scholarship=scholarship, sibling=sibling
+        )
+    elif decision == "Approve":
+        post(
+            task.maker,
+            task.student,
+            task.kind,
+            task.amount,
+            task.reference,
+            task.note,
+            task.source,
+            approval=task,
+        )
+    task.decision = decision
+    task.checker = actor
+    task.reason = reason
+    task.decided = timezone.now()
+    task.save()
+    Audit.objects.create(
+        actor=actor, action=f"{decision} request {pk}: {task.reference}"[:150]
+    )
+
 
 CASH = ("Payment", "Refund", "Expense", "Salary", *HELD)
 
@@ -24,7 +75,39 @@ def normalize(ref):
 
 
 @transaction.atomic
-def post(actor, student, kind, amount, reference, note, source=None):
+def post(
+    actor,
+    student,
+    kind,
+    amount,
+    reference,
+    note,
+    source=None,
+    targets=None,
+    expense=None,
+    approval=None,
+):
+    guard()
+    targets = list(targets or [])
+    if targets and (
+        kind != "Payment"
+        or Entry.objects.filter(student=student, kind="Invoice", pk__in=targets).count()
+        != len(targets)
+    ):
+        raise ValueError("Select this pupil’s invoices only.")
+    if expense and (expense.category != "Expense" or kind != "Expense"):
+        raise ValueError("Choose an expense account only for expenses.")
+    if approval and (
+        approval.maker != actor
+        or approval.reference != normalize(reference)
+        or approval.decision != "Pending"
+    ):
+        raise PermissionDenied
+    if not approval and Request.objects.filter(reference=normalize(reference)).exists():
+        from django.db import IntegrityError
+
+        raise IntegrityError("Reserved reference.")
+
     if amount <= 0:
         raise ValueError("Amount must be positive.")
     reference = normalize(reference)
@@ -60,6 +143,18 @@ def post(actor, student, kind, amount, reference, note, source=None):
         raise ValueError(
             "Original reference only applies to refunds, returns or reversals."
         )
+    if kind in RESTRICTED and not approval:
+        if Entry.objects.filter(reference=reference).exists():
+            raise ValueError("Duplicate reference.")
+        return Request.objects.create(
+            maker=actor,
+            student=student,
+            kind=kind,
+            amount=abs(amount),
+            reference=reference,
+            note=note,
+            source=source,
+        )
     if kind in ("Payment", "Discount", "Scholarship", "Credit", "Deposit received"):
         amount = -amount
     return Entry.objects.create(
@@ -70,21 +165,36 @@ def post(actor, student, kind, amount, reference, note, source=None):
         reference=reference,
         note=note,
         source=source,
+        targets=targets,
+        expense=expense,
     )
 
 
+@transaction.atomic
 def invoice(actor, s, fee, month):
-    if fee.amount <= 0:
+    month = digits(month.strip().upper())
+    first = period_start(month)
+    if month.startswith("BS ") != fee.bs:
+        raise ValueError("Use the calendar configured for this fee.")
+    if is_closed(first.strftime("%Y-%m")):
+        raise ValueError("Billing period closed.")
+    policy = (
+        Rate.objects.filter(fee=fee, effective__lte=first)
+        .order_by("-effective")
+        .first()
+    )
+    price = policy or fee
+    if price.amount <= 0:
         raise ValueError("Configure a positive rate.")
     discount = 0
-    if fee.aid:
+    if price.aid:
         discount = s.scholarship
         if (
             s.sibling
             and s.guardian.children.filter(status="Active").exclude(pk=s.pk).exists()
         ):
             discount += s.sibling
-    amount = (fee.amount * (100 - discount) / 100).quantize(
+    amount = (Decimal(price.amount) * (100 - discount) / 100).quantize(
         Decimal(".01"), rounding=ROUND_HALF_UP
     )
     if amount < 0:
@@ -96,26 +206,39 @@ def invoice(actor, s, fee, month):
             student=s,
             kind="Invoice",
             amount=amount,
-            note=f"{fee.room} · NPR {fee.amount} less {discount}%",
+            policy=policy,
+            note=f"{fee.room} · NPR {price.amount} less {discount}%",
         ),
     )
 
 
 @transaction.atomic
-def bill(actor, day):
+def bill(actor, day, scheduled=False):
+    job = lock("billing")
+    if scheduled and job.completed == day:
+        return 0
+    guard()
     count = 0
     for fee in Fee.objects.filter(starts__isnull=False).select_related("room"):
-        elapsed = (day.year - fee.starts.year) * 12 + day.month - fee.starts.month
+        year, month, _ = month_parts(day, fee.bs)
+        sy, sm, _ = month_parts(fee.starts, fee.bs)
+        elapsed = (year - sy) * 12 + month - sm
+        key = ("BS " if fee.bs else "") + f"{year:04}-{month:02}"
         if (
             elapsed < 0
             or elapsed % fee.interval
-            or (fee.ends and day.replace(day=1) > fee.ends)
+            or (fee.ends and period_start(key) > fee.ends)
         ):
             continue
         for e in Enrollment.objects.filter(
             current=True, room=fee.room, student__status="Active"
         ).select_related("student"):
-            count += invoice(actor, e.student, fee, day.strftime("%Y-%m"))[1]
+            if fee.name.casefold() == "bus" and not e.student.bus_id:
+                continue
+            count += invoice(actor, e.student, fee, key)[1]
+    if scheduled:
+        job.completed = day
+        job.save()
     Audit.objects.create(actor=actor, action=f"Billing {day:%Y-%m} · {count} created")
     return count
 
@@ -172,6 +295,7 @@ def statement(request):
             d = form.cleaned_data
             try:
                 with transaction.atomic():
+                    lock("journal")
                     if d["day"] > today:
                         raise ValueError("Choose today or earlier.")
                     expected = summarize(Entry.objects.filter(created__date=d["day"]))[

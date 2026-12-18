@@ -142,7 +142,9 @@ def desk(request, pk=None, receipt=None):
             )
             return render(request, "receipt.html", locals())
         if finance:
-            entries = s.entry_set.order_by("-id")
+            from .ledger import settle
+
+            entries = settle(s.entry_set.select_related("source").order_by("id"))[::-1]
         results = Result.objects.filter(enrollment__student=s).select_related(
             "exam__subject__room"
         )
@@ -205,7 +207,7 @@ def desk(request, pk=None, receipt=None):
                 "Invoice",
                 fee=choice(e.room.fee_set.all()),
                 month=forms.RegexField(
-                    r"^[0-9]{4}-(0[1-9]|1[0-2])$", label="Month (YYYY-MM)"
+                    r"^(BS )?\d{4}-\d{2}$", label="Month (YYYY-MM or BS YYYY-MM)"
                 ),
             )
         if cash:
@@ -226,6 +228,12 @@ def desk(request, pk=None, receipt=None):
                             "Reversal",
                         ]
                     ]
+                ),
+                targets=forms.ModelMultipleChoiceField(
+                    s.entry_set.filter(kind="Invoice"),
+                    required=False,
+                    label="Apply payment here first (then oldest outstanding)",
+                    widget=forms.CheckboxSelectMultiple,
                 ),
                 source=forms.ModelChoiceField(
                     s.entry_set.filter(source=None),
@@ -271,6 +279,11 @@ def desk(request, pk=None, receipt=None):
             add(
                 "Expense",
                 category=kinds("Expense Salary Reversal"),
+                expense=forms.ModelChoiceField(
+                    Account.objects.filter(category="Expense"),
+                    required=False,
+                    label="Expense account (optional)",
+                ),
                 source=forms.ModelChoiceField(
                     Entry.objects.filter(student=None, source=None),
                     required=False,
@@ -400,14 +413,34 @@ def desk(request, pk=None, receipt=None):
                     elif action == "Aid":
                         if sum(d.values()) > 100:
                             raise ValueError("Total aid cannot exceed 100%.")
-                        Student.objects.filter(pk=pk).update(**d)
+                        from uuid import uuid4
+
+                        Request.objects.create(
+                            maker=user,
+                            student=s,
+                            kind="Aid terms",
+                            reference="AID-" + uuid4().hex,
+                            amount=0,
+                            note=f"{d['scholarship']}/{d['sibling']}",
+                        )
+                        messages.info(
+                            request,
+                            "Scholarship / sibling percentages submitted for founder approval.",
+                        )
                     elif action == "Bill":
                         count = bill(user, today)
                         messages.info(request, f"{count} invoices created.")
                     elif action in ("Expense", "Record"):
                         if action == "Expense":
                             d["kind"] = d.pop("category")
+                        if "targets" in d:
+                            d["targets"] = [t.pk for t in d["targets"].order_by("pk")]
                         item = post(user, s if pk else None, **d)
+                        if isinstance(item, Request):
+                            messages.info(
+                                request,
+                                "Pending independent founder approval. No posting yet.",
+                            )
                         if item.kind == "Payment":
                             target += f"receipt/{item.pk}/"
                     elif action == "Attendance":
