@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load labels %}{% block content %}
 <div class="layout"><aside>{{ user }}<br>{{ roles|join:", "|title }}
-<a href="/desk/">{% label "Overview" %}</a>{% if admin %}<a href="/manage/">School settings</a>{% endif %}
+<a href="/desk/">{% label "Overview" %}</a>{% if total != None or cash or founder or admin %}<a href="/finance/">Statements & cash</a>{% endif %}{% if admin %}<a href="/manage/">School settings</a>{% endif %}
 {% if s %}{% if finance %}<a href="#fees">{% label "Fees" %}</a>{% endif %}<a href="#report">{% label "Results" %}</a><a href="#days">{% label "Attendance" %}</a>{% endif %}
 {% for label in forms_by_name %}{% if 'Publish' not in label %}<a href="#{{ label }}">{{ label }}</a>{% endif %}{% endfor %}</aside><section>
 <div class="tag">{{ today }} AD　 /　 {{ bs }} BS</div>
@@ -8,7 +8,7 @@
 <article class="card" id="identity">Mini Mountain · Demo student ID<h2>{{ s }}</h2>{{ e.room }} · Roll {{ e.roll }} · {{ s.status }}{% if academic %} · {{ s.bus|default:"No bus" }}{% endif %}
 <p>{% for old in history %}{{ old.room }} #{{ old.roll }}　{% endfor %}</p><button onclick="location.hash='identity';print()">Print ID</button></article>
 {% else %}<h1>{{ roles|join:" / "|title }} dashboard</h1>
-{% if total != None %}<div class="grid"><div class="card">{% label "Students" %}<h2>{{ total }}</h2></div><div class="card">Payments · NPR<h2>{{ income }}</h2></div><div class="card">Outstanding · NPR<h2>{{ outstanding }}</h2></div><div class="card">Expenses · NPR<h2>{{ expenses }}</h2></div></div>
+{% if total != None %}<div class="grid"><div class="card">{% label "Students" %}<h2>{{ total }}</h2></div><div class="card">Net collections · NPR<h2>{{ income }}</h2></div><div class="card">Outstanding · NPR<h2>{{ outstanding }}</h2></div><div class="card">Expenses · NPR<h2>{{ expenses }}</h2></div></div>
 <details><summary>Daily ledger totals & enrollment</summary>{% for row in daily %}<p>{{ row.kind }}　{{ row.net }}</p>{% endfor %}{% for room in bars %}<div>{{ room.name }} <meter max="55" value="{{ room.n }}"></meter> {{ room.n }}</div>{% endfor %}</details>{% endif %}
 {% endif %}
 {% for label,f in forms_by_name.items %}{% if 'Publish' not in label %}<details id="{{ label }}" {% if f.errors %}open{% endif %}><summary>{{ label }}</summary><form method="post">{% csrf_token %}{{ f.as_p }}<button name="action" value="{{ label }}">{{ label }}</button></form></details>{% endif %}{% endfor %}
@@ -16,7 +16,7 @@
 <table>{% for pupil in rows %}<tr><td><a href="/desk/{{ pupil.id }}/">{{ pupil }}</a></td><td>{{ pupil.status }}</td>{% if cash %}<td>NPR {{ pupil.balance }}</td>{% endif %}</tr>{% empty %}No matching students{% endfor %}</table>
 {% if rows.has_previous %}<a href="?{{ query }}&p={{ rows.previous_page_number }}">← Previous</a>{% endif %}　{{ rows.number }} / {{ rows.paginator.num_pages }}　{% if rows.has_next %}<a href="?{{ query }}&p={{ rows.next_page_number }}">Next →</a>{% endif %}</article>{% endif %}
 {% else %}
-{% if finance %}<article class="card" id="fees"><h2>{% label "Fees" %} · NPR {{ s.balance }} balance</h2><small>Negative amounts are credits. Use the same reference when retrying payments.</small><table><tr><th>Reference</th><th>Type</th><th>NPR</th></tr>{% for item in entries %}<tr><td>{{ item.reference }}<small>{{ item.created|date:"Y-m-d" }}</small></td><td>{{ item.kind }} {% if item.kind == 'Payment' %}<a href="receipt/{{ item.pk }}/">Receipt</a>{% endif %}</td><td>{{ item.amount }}</td></tr>{% endfor %}</table></article>{% endif %}
+{% if finance %}<article class="card" id="fees"><h2>{% label "Fees" %} · NPR {{ s.balance }} balance</h2><small>Refundable cash held · NPR {{ s.held }}. Negative fee balances are advances. Use the same reference when retrying payments.</small><table><tr><th>Reference</th><th>Type</th><th>NPR</th></tr>{% for item in entries %}<tr><td>{{ item.reference }}<small>{{ item.created|date:"Y-m-d" }}</small></td><td>{{ item.kind }} {% if item.source %}→ {{ item.source.reference }}{% endif %} {% if item.kind == 'Payment' or item.kind == 'Invoice' or item.kind == 'Deposit received' or item.kind == 'Deposit return' or item.kind == 'Refund' %}<a href="receipt/{{ item.pk }}/">Print</a>{% endif %}</td><td>{{ item.amount }}</td></tr>{% endfor %}</table></article>{% endif %}
 <article class="card" id="report">Mini Mountain · {{ s }}<h2>{% label "Report card" %}</h2>{% for r in results %}<p>{{ r.exam }} · {{ r.marks }}/{{ r.exam.full }} · Pass mark {{ r.exam.passing }}<br>{{ r.feedback }}
 {% if r.approved %} · Published{% elif principal %}<form method="post">{% csrf_token %}<button name="action" value="Publish {{ r.pk }}">Approve & publish</button></form>{% else %} · Pending{% endif %}</p>{% empty %}<p>No results available</p>{% endfor %}<button onclick="location.hash='report';print()">Print report</button></article>
 {% for msg in thread %}<p class="card">{{ msg.sender }} · {{ msg.created }}<br>{{ msg.body }}</p>{% endfor %}

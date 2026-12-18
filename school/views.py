@@ -78,17 +78,7 @@ def kinds(values):
     return forms.ChoiceField(choices=[(v, v) for v in values.split()])
 
 
-def post(actor, student, kind, amount, reference, note):
-    if kind in ["Payment", "Discount", "Scholarship", "Credit"]:
-        amount = -amount
-    return Entry.objects.create(
-        actor=actor,
-        student=student,
-        kind=kind,
-        amount=amount,
-        reference=reference,
-        note=note,
-    )
+from .finance import post, invoice, balances, bill
 
 
 @never_cache
@@ -119,7 +109,10 @@ def desk(request, pk=None, receipt=None):
     action = request.POST.get("action")
 
     def add(label, **fields):
-        form = forms.Form(request.POST if action == label else None)
+        form = forms.Form(
+            request.POST if action == label else None,
+            auto_id=label.replace(" ", "_") + "_id_%s",
+        )
         form.fields.update(fields)
         forms_by_name[label] = form
 
@@ -137,7 +130,11 @@ def desk(request, pk=None, receipt=None):
         if receipt:
             if not finance:
                 return HttpResponseForbidden()
-            item = get_object_or_404(s.entry_set, pk=receipt, kind="Payment")
+            item = get_object_or_404(
+                s.entry_set,
+                pk=receipt,
+                kind__in=["Payment", "Invoice", *HELD, "Refund"],
+            )
             return render(request, "receipt.html", locals())
         if finance:
             entries = s.entry_set.order_by("-id")
@@ -167,6 +164,21 @@ def desk(request, pk=None, receipt=None):
         if admin:
             add("Promote", **enroll)
             add(
+                "Aid",
+                scholarship=forms.IntegerField(
+                    initial=s.scholarship,
+                    min_value=0,
+                    max_value=100,
+                    label="Scholarship %",
+                ),
+                sibling=forms.IntegerField(
+                    initial=s.sibling,
+                    min_value=0,
+                    max_value=100,
+                    label="Sibling % (requires another active child)",
+                ),
+            )
+            add(
                 "Update",
                 status=kinds("Active Transferred Graduated"),
                 bus=forms.ModelChoiceField(Bus.objects.all(), required=False),
@@ -182,7 +194,27 @@ def desk(request, pk=None, receipt=None):
         if cash:
             add(
                 "Record",
-                kind=kinds("Payment Refund Discount Scholarship Credit Debit"),
+                kind=forms.ChoiceField(
+                    choices=[
+                        (v, v)
+                        for v in [
+                            "Payment",
+                            "Refund",
+                            "Discount",
+                            "Scholarship",
+                            "Credit",
+                            "Debit",
+                            "Deposit received",
+                            "Deposit return",
+                            "Reversal",
+                        ]
+                    ]
+                ),
+                source=forms.ModelChoiceField(
+                    s.entry_set.filter(source=None),
+                    required=False,
+                    label="Original for refund, deposit return or full reversal",
+                ),
                 amount=money(),
                 reference=short(),
                 note=short(),
@@ -222,10 +254,21 @@ def desk(request, pk=None, receipt=None):
         if cash:
             add(
                 "Expense",
-                category=kinds("Expense Salary"),
+                category=kinds("Expense Salary Reversal"),
+                source=forms.ModelChoiceField(
+                    Entry.objects.filter(student=None, source=None),
+                    required=False,
+                    label="Original expense for full reversal",
+                ),
                 amount=money(),
                 reference=short(),
                 note=short(),
+            )
+            add(
+                "Bill",
+                confirm=forms.BooleanField(
+                    label="Generate this month’s scheduled invoices for all active classes"
+                ),
             )
         if founder or cash or admin:
             total = Student.objects.count()
@@ -233,20 +276,18 @@ def desk(request, pk=None, receipt=None):
                 n=Count("enrollment", filter=Q(enrollment__current=True))
             )
             ledger = Entry.objects.all()
-            income = -(
-                ledger.filter(kind="Payment").aggregate(Sum("amount"))["amount__sum"]
-                or 0
-            )
-            expenses = (
-                ledger.filter(student=None).aggregate(Sum("amount"))["amount__sum"] or 0
-            )
+            from .finance import summarize
+
+            totals, net = summarize(ledger)
+            income = -totals.get("Payment", 0) - totals.get("Refund", 0)
+            expenses = totals.get("Expense", 0) + totals.get("Salary", 0)
             daily = (
                 ledger.filter(created__date=today)
                 .values("kind")
                 .annotate(net=Sum("amount"))
             )
-            due = Student.objects.annotate(net=Sum("entry__amount")).filter(net__gt=0)
-            outstanding = due.aggregate(Sum("net"))["net__sum"] or 0
+            due = balances()
+            outstanding = sum(due.values())
         q = request.GET.get("q", "").strip()[:80]
         room = request.GET.get("room", "")
         if room.isdecimal() and len(room) < 9:
@@ -304,17 +345,15 @@ def desk(request, pk=None, receipt=None):
                     elif action == "Update":
                         Student.objects.filter(pk=pk).update(**d)
                     elif action == "Invoice":
-                        fee = d["fee"]
-                        if fee.amount <= 0:
-                            raise ValueError("Configure a positive charge.")
-                        post(
-                            user,
-                            s,
-                            action,
-                            fee.amount,
-                            f"I-{pk}-{fee.name}-{d['month']}",
-                            str(fee.room),
-                        )
+                        if not invoice(user, s, d["fee"], d["month"])[1]:
+                            raise ValueError("This invoice already exists.")
+                    elif action == "Aid":
+                        if sum(d.values()) > 100:
+                            raise ValueError("Total aid cannot exceed 100%.")
+                        Student.objects.filter(pk=pk).update(**d)
+                    elif action == "Bill":
+                        count = bill(user, today)
+                        messages.info(request, f"{count} invoices created.")
                     elif action in ("Expense", "Record"):
                         if action == "Expense":
                             d["kind"] = d.pop("category")

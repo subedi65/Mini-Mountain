@@ -1,4 +1,6 @@
 from django.db import models as m
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.contrib.auth.models import User
 
 
@@ -40,8 +42,22 @@ class Student(Named):
     def __str__(self):
         return f"MM-{self.pk} {self.name}"
 
+    scholarship = m.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(100)]
+    )
+    sibling = m.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(100)]
+    )
+
+    def held(self):
+        return -sum(
+            self.entry_set.filter(kind__in=HELD).values_list("amount", flat=True)
+        )
+
     def balance(self):
-        return sum(self.entry_set.values_list("amount", flat=True))
+        return sum(
+            self.entry_set.exclude(kind__in=HELD).values_list("amount", flat=True)
+        )
 
 
 class Enrollment(m.Model):
@@ -59,7 +75,27 @@ class Enrollment(m.Model):
         ]
 
 
+HELD = ("Deposit received", "Deposit return")
+
+
 class Fee(Named):
+    starts = m.DateField(
+        null=True,
+        blank=True,
+        help_text="First recurring month, inclusive. Leave blank for manual charges.",
+    )
+    ends = m.DateField(null=True, blank=True)
+    interval = m.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1)])
+    aid = m.BooleanField(
+        default=False, help_text="Apply scholarship and eligible sibling percentages"
+    )
+
+    def clean(self):
+        if self.ends and (not self.starts or self.ends < self.starts):
+            raise ValidationError("Check billing dates.")
+        if self.amount is not None and self.amount <= 0:
+            raise ValidationError("Enter a positive rate.")
+
     room = link(Room)
     amount = m.DecimalField(max_digits=10, decimal_places=2)
 
@@ -70,11 +106,36 @@ class Fee(Named):
         return f"{self.name} · NPR {self.amount}"
 
 
+class Close(m.Model):
+    day = m.DateField(unique=True)
+    actor = link(User)
+    counted = m.DecimalField(max_digits=14, decimal_places=2)
+    expected = m.DecimalField(max_digits=14, decimal_places=2)
+    note = m.CharField(max_length=150)
+
+    @property
+    def variance(self):
+        return self.counted - self.expected
+
+
 class Entry(m.Model):
+    source = link("self", null=True, blank=True, related_name="adjustments")
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValidationError("Post a reversal instead.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Post a reversal instead.")
+
+    def __str__(self):
+        return f"{self.reference} · {self.kind} · {self.amount}"
+
     student = link(Student, null=True, blank=True)
     actor = link(User)
     kind = m.CharField(max_length=20)
-    reference = m.CharField(max_length=100, unique=True)
+    reference = m.CharField(max_length=150, unique=True)
     note = m.CharField(max_length=150)
     amount = m.DecimalField(max_digits=12, decimal_places=2)
     created = m.DateTimeField(auto_now_add=True)

@@ -1,1 +1,8 @@
-{% extends "base.html" %}{% block content %}<article class="card"><span class="tag">Mini Mountain · Demo only</span><h1>Payment receipt #{{ item.pk }}</h1>{{ item.created }} · {{ item.reference }}<h2>{{ s }}</h2>Received NPR {{ item.amount|stringformat:"s"|cut:"-" }} · {{ item.note }}<p>Recorded by {{ item.actor }}</p></article><button onclick="print()">Print receipt</button> <a href="/desk/{{ s.pk }}/">Back to student</a>{% endblock %}
+{% extends "base.html" %}{% block content %}
+<article class="card document"><span class="tag">Mini Mountain English Secondary School · Demo only</span><p>Bharadashi-06, Jhapa · Nepal</p>
+<h1>{% if item.kind == "Payment" %}Payment receipt{% else %}{{ item.kind }}{% endif %} #{{ item.pk }}</h1>
+<div class="row"><strong>{{ item.reference }}</strong>{{ item.created }} NPT</div>
+<h2>{{ s }}</h2><table><tr><th>Description</th><th>Amount (NPR)</th></tr><tr><td>{{ item.kind }} · {{ item.note }} {% if item.source %} / {{ item.source.reference }}{% endif %}</td><td><strong>{{ item.amount|floatformat:2|cut:"-" }}</strong></td></tr></table>
+<p>Recorded by {{ item.actor }}</p>{% for a in item.adjustments.all %}<p>{{ a.kind }} · {{ a.reference }} · NPR {{ a.amount }}</p>{% endfor %}
+<br><p>________________________<br>Authorized signature</p></article>
+<button onclick="print()">Print {{ item.kind }}</button> <a href="/desk/{{ s.pk }}/">Back to student</a>{% endblock %}
