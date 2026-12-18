@@ -23,6 +23,10 @@ class Bus(Named):
 
 
 class Room(Named):
+    promotion_percent = m.PositiveSmallIntegerField(
+        default=40, validators=[MaxValueValidator(100)]
+    )
+    require_pass = m.BooleanField(default=True)
     session = m.CharField(max_length=12)
 
     def __str__(self):
@@ -61,6 +65,9 @@ class Student(Named):
 
 
 class Enrollment(m.Model):
+    def __str__(self):
+        return f"{self.room} · {self.student}"
+
     student = link(Student)
     room = link(Room)
     roll = m.PositiveSmallIntegerField()
@@ -207,6 +214,7 @@ def bands():
 
 
 class Exam(Named):
+    end = m.TimeField(null=True, blank=True)
     start = m.TimeField(null=True, blank=True)
     venue = m.CharField(max_length=60, blank=True)
     internal_max = m.PositiveSmallIntegerField(default=0)
@@ -220,6 +228,9 @@ class Exam(Named):
         return self.full - self.internal_max - self.practical_max
 
     def clean(self):
+        from .academic_models import conflict
+
+        conflict(self)
         if None not in (self.full, self.passing, self.internal_max, self.practical_max):
             if not self.full or self.written_max < 0 or self.passing > self.full:
                 raise ValidationError("Check total, pass and component marks.")
@@ -255,9 +266,11 @@ DEVELOPMENT = [(x, x) for x in ["Emerging", "Developing", "Independent"]]
 
 
 class Result(m.Model):
+    stage = m.CharField(max_length=20, default="Submitted", db_index=True)
+    proposed = m.JSONField(default=dict, blank=True)
     internal = m.PositiveSmallIntegerField(default=0)
     practical = m.PositiveSmallIntegerField(default=0)
-    development = m.CharField(max_length=20, choices=DEVELOPMENT, blank=True)
+    development = m.CharField(max_length=20, blank=True)
 
     @property
     def percent(self):
@@ -306,6 +319,16 @@ class Result(m.Model):
 
 
 class Attendance(m.Model):
+    def __str__(self):
+        return f"{self.date} · {self.status}"
+
+    detail = m.CharField(max_length=12, blank=True)
+    explanation = m.CharField(max_length=200, blank=True)
+
+    @property
+    def status(self):
+        return self.detail or ("Present" if self.present else "Absent")
+
     enrollment = link(Enrollment)
     date = m.DateField()
     present = m.BooleanField(default=True)
@@ -360,7 +383,7 @@ class StaffDay(m.Model):
     staff = link(User)
     date = m.DateField()
     status = m.CharField(
-        max_length=10, choices=[(v, v) for v in ["Present", "Absent", "Leave"]]
+        max_length=10, choices=[(v, v) for v in ["Present", "Absent", "Late", "Leave"]]
     )
 
     class Meta:
@@ -368,6 +391,7 @@ class StaffDay(m.Model):
 
 
 class Leave(m.Model):
+    child = link(Student, null=True, blank=True)
     applicant = link(User)
     date = m.DateField()
     reason = m.CharField(max_length=150)
@@ -375,6 +399,19 @@ class Leave(m.Model):
 
 
 class StaffProfile(m.Model):
+    contract = m.CharField(max_length=80, blank=True)
+    ended = m.DateField(blank=True, null=True)
+    salary = m.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
+
+    def __str__(self):
+        return self.display_name
+
+    def clean(self):
+        if self.joined and self.ended and self.ended < self.joined:
+            raise ValidationError("Check contract dates.")
+
     user = m.OneToOneField(User, on_delete=m.PROTECT)
     display_name = m.CharField(max_length=100)
     position = m.CharField(max_length=100)
@@ -382,3 +419,25 @@ class StaffProfile(m.Model):
 
 
 from .ledger import Account, Rate, Voucher, Request, PeriodEvent, Mutex
+from .academic_models import ReviewLog, Rubric, Preparation, ClassSlot
+
+
+class Payslip(m.Model):
+    staff = link(StaffProfile)
+    month = m.DateField()
+    basic = m.DecimalField(max_digits=10, decimal_places=2)
+    allowance = m.DecimalField(max_digits=10, decimal_places=2)
+    deduction = m.DecimalField(max_digits=10, decimal_places=2)
+    entry = m.OneToOneField(Entry, on_delete=m.PROTECT)
+
+    class Meta:
+        unique_together = [("staff", "month")]
+
+
+class RollChange(m.Model):
+    attendance = link(Attendance)
+    actor = link(User)
+    before = m.CharField(max_length=12)
+    after = m.CharField(max_length=12)
+    reason = m.CharField(max_length=150)
+    created = m.DateTimeField(auto_now_add=True)

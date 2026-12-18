@@ -6,7 +6,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponseForbidden, HttpResponseBadRequest
 from django.views.decorators.cache import never_cache
 from django.contrib import messages
-from .models import Exam, Result, Enrollment, Subject, Room, Audit, DEVELOPMENT
+from .models import Exam, Result, Enrollment, Subject, Room, Audit, DEVELOPMENT, Rubric
 from .finance import balances
 
 
@@ -16,14 +16,24 @@ def fields(required=True):
         internal=forms.IntegerField(required=False, min_value=0),
         practical=forms.IntegerField(required=False, min_value=0),
         development=forms.ChoiceField(
-            required=False, choices=[("", "Numeric")] + DEVELOPMENT
+            required=False,
+            choices=[("", "Numeric")]
+            + DEVELOPMENT
+            + [(r.name, r.name + " · " + r.description) for r in Rubric.objects.all()],
         ),
         feedback=forms.CharField(required=False, max_length=150),
     )
 
 
 def build(
-    enrollment, exam, marks, internal=None, practical=None, development="", feedback=""
+    enrollment,
+    exam,
+    marks,
+    internal=None,
+    practical=None,
+    development="",
+    feedback="",
+    existing=None,
 ):
     if marks is None and not development:
         raise ValueError("Enter written marks or select development.")
@@ -40,6 +50,9 @@ def build(
         feedback=feedback,
     )
     try:
+        if existing:
+            result.pk = existing.pk
+            result._state.adding = False
         result.full_clean()
     except ValidationError as exc:
         raise ValueError(" ".join(exc.messages))
@@ -107,6 +120,10 @@ def academics(request, pk=None):
             try:
                 with transaction.atomic():
                     Result.objects.bulk_create(new)
+                    from .progress import record
+
+                    for pupil_result in new:
+                        record(pupil_result, request.user, "Initial marks")
                     Audit.objects.create(
                         actor=request.user,
                         action=f"Exam {pk} submitted {[r.pk for r in new]}"[:150],

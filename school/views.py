@@ -251,10 +251,21 @@ def desk(request, pk=None, receipt=None):
                 exam=choice(exams),
                 **fields(False),
             )
-        if principal:
-            pending = results.filter(approved=None)
-            for result in pending:
-                add(f"Publish {result.pk}")
+        if family:
+            from .access import family as children
+
+            siblings = children(user)
+            add(
+                "Absence",
+                absence=choice(days.filter(present=False)),
+                explanation=forms.CharField(max_length=200),
+            )
+            add("RequestLeave", date=day(), reason=short())
+            child_leaves = Leave.objects.filter(child=s)
+        if academic:
+            from .progress import annual
+
+            annual_data = annual(e)
     else:
         if assigned.exists():
             add(
@@ -326,9 +337,9 @@ def desk(request, pk=None, receipt=None):
                 ranking = sorted(by_class.items(), key=lambda pair: -pair[1])[:6]
                 maximum = ranking[0][1] if ranking else 1
         if principal:
-            queue = Result.objects.filter(approved=None).select_related(
-                "enrollment__student", "exam__subject__room"
-            )[:10]
+            queue = Result.objects.filter(
+                stage__in=["Submitted", "Verified", "Approved"]
+            ).select_related("enrollment__student", "exam__subject__room")[:10]
         q = request.GET.get("q", "").strip()[:80]
         room = request.GET.get("room", "")
         if room.isdecimal() and len(room) < 9:
@@ -390,7 +401,13 @@ def desk(request, pk=None, receipt=None):
             target = request.path
             try:
                 with transaction.atomic():
-                    if action == "Lesson":
+                    if action == "Absence":
+                        item = d["absence"]
+                        item.explanation = d["explanation"]
+                        item.save(update_fields=["explanation"])
+                    elif action == "RequestLeave":
+                        Leave.objects.create(applicant=user, child=s, **d)
+                    elif action == "Lesson":
                         Lesson.objects.create(**d)
                     elif action == "Message":
                         Message.objects.create(enrollment=e, sender=user, **d)
@@ -450,9 +467,11 @@ def desk(request, pk=None, receipt=None):
                             present=d["status"] == "Present",
                         )
                     elif action == "Marks":
-                        build(e, **d).save()
-                    else:
-                        pending.filter(pk=int(action.split()[1])).update(approved=user)
+                        from .progress import record
+
+                        result = build(e, **d)
+                        result.save()
+                        record(result, user, "Initial marks")
                     Audit.objects.create(actor=user, action=f"{target} {action}")
                 messages.success(request, "Saved · " + action)
                 return redirect(target)

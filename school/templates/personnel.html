@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<a href="/desk/">← Dashboard</a><h1>Staff & payroll</h1>
+<form class="row"><label>Day, month or year <input name="period" value="{{ period }}"></label><button>Show</button><button name="export" value="1">CSV</button></form>
+{% if 'admin' in roles %}<p><a href="/manage/school/staffday/">Record attendance</a> · <a href="/manage/school/leave/">Review leave</a> · <a href="/registry/">Employment records</a></p>{% endif %}
+{% if cash %}<details {% if pay.errors %}open{% endif %}><summary>Issue monthly pay</summary><form method="post" data-confirm>{% csrf_token %}{{ pay.as_p }}<button>Record salary</button></form></details>{% endif %}
+<article class="card"><table><tr><th>Staff</th><th>Subjects</th><th>Present</th><th>Late</th><th>Absent</th><th>Leave</th></tr>{% for person,p,l,a,v in rows %}<tr><td>{{ person }}</td><td>{{ person.subjects }}</td><td>{{ p }}</td><td>{{ l }}</td><td>{{ a }}</td><td>{{ v }}</td></tr>{% endfor %}</table></article>
+<div class="layout" style="display:block"><section>{% for slip in slips %}<article class="card document" id="pay{{ slip.pk }}">Mini Mountain · Sample salary statement<h2>{{ slip.staff }} · {{ slip.month|date:"Y-m" }}</h2>Basic {{ slip.basic }} + allowance {{ slip.allowance }} − deductions {{ slip.deduction }}<p>Net NPR {{ slip.entry.amount }} · {{ slip.entry.reference }} {% if slip.entry.adjustments.exists %} · Reversed{% endif %}</p><button onclick="location.hash='pay{{ slip.pk }}';print()">Print</button></article>{% empty %}No salary statements yet.{% endfor %}</section></div>
+{% endblock %}

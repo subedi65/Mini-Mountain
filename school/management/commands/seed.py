@@ -117,6 +117,7 @@ class Command(BaseCommand):
                     exam=exams[room.pk],
                     marks=rng.randint(35, 99),
                     approved=users["principal"],
+                    stage="Published",
                     feedback="Practising independent reading",
                 )
             )

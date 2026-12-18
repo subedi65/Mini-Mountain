@@ -63,7 +63,8 @@ class Workflow(TestCase):
             self.client.post(path, {"action": f"Publish {r.pk}"}).status_code, 403
         )
         self.login("principal")
-        self.client.post(path, {"action": f"Publish {r.pk}"})
+        for stage in ["Verified", "Approved", "Published"]:
+            self.client.post(f"/review/{r.pk}/", {"stage": stage, "note": "checked"})
         self.login("parent")
         response = self.client.get(path)
         for value in ["Present", "87/100", "1399.25"]:

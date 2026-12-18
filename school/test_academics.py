@@ -36,9 +36,10 @@ class Academics(TestCase):
         self.assertEqual((result.marks, result.grade), (80, "Strong"))
         self.login("principal")
         self.assertNotContains(self.client.get("/exams/2/report/"), "Strong")
-        self.client.post(
-            f"/desk/{self.a.student_id}/", {"action": f"Publish {result.pk}"}
-        )
+        for stage in ["Verified", "Approved", "Published"]:
+            self.client.post(
+                f"/review/{result.pk}/", {"stage": stage, "note": "checked"}
+            )
         self.assertContains(self.client.get("/exams/2/report/"), "Strong")
         self.assertContains(
             self.client.get("/exams/2/admit/"),
@@ -86,3 +87,60 @@ class Academics(TestCase):
         result.approved = User.objects.get(username="principal")
         result.save()
         self.assertContains(self.client.get(path), "percentage points")
+
+    def test_revision_and_rejection(self):
+        r = Result.objects.get(enrollment=self.a)
+        path = f"/review/{r.pk}/"
+        old = r.marks
+        self.login("teacher")
+        self.assertEqual(
+            self.client.post(path, dict(stage="Published", note="skip")).status_code,
+            403,
+        )
+        for stage in ["Draft", "Submitted"]:
+            self.assertEqual(
+                self.client.post(
+                    path, dict(stage=stage, marks=20, note="check")
+                ).status_code,
+                302,
+            )
+        self.login("principal")
+        self.assertEqual(
+            self.client.post(path, dict(stage="Published", note="skip")).status_code,
+            403,
+        )
+        self.client.post(path, dict(stage="Rejected", note="wrong"))
+        self.login("teacher")
+        self.client.post(path, dict(stage="Submitted", marks=99, note="revised"))
+        r.refresh_from_db()
+        self.assertEqual(r.marks, old)
+        self.login("principal")
+        for stage in ["Verified", "Approved", "Published"]:
+            self.assertEqual(
+                self.client.post(path, dict(stage=stage, note="checked")).status_code,
+                302,
+            )
+        r.refresh_from_db()
+        self.assertEqual(r.marks, 99)
+        self.assertEqual(r.reviewlog_set.first().data["marks"], old)
+        self.login("parent")
+        self.assertEqual(self.client.get(path).status_code, 403)
+        self.assertEqual(
+            self.client.get(f"/history/{self.a.student_id}/").status_code, 404
+        )
+
+    def test_clash(self):
+        from datetime import time
+        from .models import ClassSlot
+
+        ClassSlot.objects.create(
+            subject=self.exam.subject,
+            start=time(9),
+            end=time(10),
+            date=self.exam.date,
+            venue="Lab",
+        )
+        self.exam.start = time(9, 45)
+        self.exam.end = time(11)
+        with self.assertRaises(ValidationError):
+            self.exam.full_clean()

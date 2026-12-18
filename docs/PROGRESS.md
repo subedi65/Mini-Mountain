@@ -12,3 +12,5 @@ Baseline 22034aa retained. Finance milestone a244846 added recurring billing, ai
 - SQLite is intended for this local demo. Shared demo credentials, process-local throttling and local file access require production redesign. Next prioritize independent controls for finance and academic sign-off.
 
 Phase 3 finance checkpoint — 30 Django tests passed on isolated SQLite. Voucher pairs, effective monthly rates, settlement priority, approvals, monthly locks and BS billing added. Working database still at 0008 pending integrated migration.
+
+Academic and staff checkpoint — 34 tests passed, including staged publication, revisions, schedule conflicts, audited attendance and payroll.

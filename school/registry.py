@@ -17,9 +17,17 @@ class Upload(forms.Form):
 
 
 class Profile(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["salary"].required = False
+
+    def clean_salary(self):
+        value = self.cleaned_data.get("salary")
+        return self.instance.salary if value is None else value
+
     class Meta:
         model = StaffProfile
-        fields = ["display_name", "position", "joined"]
+        fields = ["display_name", "position", "joined", "contract", "ended", "salary"]
         widgets = {"joined": forms.DateInput(attrs={"type": "date"})}
 
 
