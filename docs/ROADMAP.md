@@ -1,5 +1,5 @@
 # Next releases
-1. Finish account provisioning, guardian verification, validated school settings, status transitions, certificates and accessible bilingual forms.
-2. Add immutable journal constraints, payment allocation, refund limits, recurring batches, cash close, reconciliation and deposit tracking. Test concurrent writes on PostgreSQL.
-3. Add assessment components, preschool rubrics, grade rules, analytics and separate approval and publication. Expand operational histories, notifications and media handling.
-4. Containerize, test recovery and isolate schools. Use an outbox for future SMS, mobile and simulated gateway adapters. Keep OCR, voice, AI planning and reporting, live routes and real gateways disabled pending privacy review and authorization.
+1. Version rates and eligibility by enrollment period. Allocate payments to individual invoices. Add independent authorization for refunds and closes, bank reconciliation and unique external payment identifiers.
+2. Separate verification from release with correction history and a rejection queue. Add term identifiers, detailed developmental rubrics and validated class progression rules.
+3. Finish Nepali copy review and BS period selection. Test printed forms on school hardware, assistive technology and low-bandwidth devices. Expand certificate types and staff onboarding.
+4. Before real adoption, replace shared demo access, evaluate PostgreSQL concurrency, add tamper-resistant audit storage, encrypted backups and a deployment security review. Keep public access and third-party integrations disabled until authorized.

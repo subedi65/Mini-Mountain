@@ -1,9 +1,12 @@
-# Local pilot
-Implemented and exercised the acceptance path, seven logins, seeded database and scoped student access. Added editable public copy, application intake, schedules, messages, class materials, leave and office registers. Seed counts verified at 1,000 students, 1,000 enrollments and 2,910 ledger entries.
+# Current pilot
+Baseline 22034aa retained. Finance milestone a244846 added recurring billing, aid, advances, separate deposit custody, linked refund and reversal limits, cash closing, statements and printable documents. Academic milestone 9b57811 added component marks, grade bands, preschool feedback, timetable management, class entry and bulk printing. Registry and QA milestone d15a4f7 added web intake, staff profiles, bilingual pages, charts, DB checks, migration and restoration tooling.
 
-Combined test run passed three Django tests and one Chrome test. No deployment. Currently preparing local evaluation. CSV intake, reset, printed paper, BS edge dates, office edits and every financial variation still need dedicated tests. CMS navigation assumes original page IDs. Fees are manual per month. Reference uniqueness cannot catch retries with different references. The founder sees gross payment totals including opening fixtures. Localization is partial. Prioritize the controls and gaps in ROADMAP.md before a real pilot.
+## Verification
+27 tests passed together (26 Django tests plus one Chrome scenario). Django checks passed. No ungenerated migrations. Existing local database upgraded through 0008 after retaining a private backup. All prior school-table rows compared equal on original columns. Verified restores before and after migration reported 1,000 students, 2,910 postings and signed total 154,000,000 paisa. No reset, activation of billing schedules or public deployment.
 
-Finance milestone — 11 Django tests passed. Recurrence is opt-in. Cash close and linked adjustments use serialized SQLite transactions. Local data migration pending verification.
-Academic milestone — four targeted tests passed for component grading, permissions, preschool evaluation, printing and approvals.
-
-Registry, interface and integrity milestone — 27 tests passed including Chrome. Applied migrations through 0008. Isolated restores and row comparisons passed.
+## Limitations and next work
+- The worker must run to schedule charges. It handles the current month, with manual backfill against current enrollment. There is no historical policy versioning or invoice-level payment allocation. Distinct payment references can represent the same real event.
+- Cash reports assume all payments and expenses move cash. The system does not implement double-entry accounting or audited statutory reporting. Old Deposit charges remain receivables. New deposit custody is separate.
+- Approval and publication occur together. Entries have no revise-and-resubmit workflow. Matching exam names group term printouts. Developmental assessment uses one level plus feedback per subject. Certificates state enrollment status only.
+- Translation infrastructure and public copy are bilingual. Secondary forms, report wording, validation and configuration still have English text. Gregorian billing periods only. Paper, assistive technology and native-language review remain outstanding.
+- SQLite is intended for this local demo. Shared demo credentials, process-local throttling and local file access require production redesign. Next prioritize independent controls for finance and academic sign-off.

@@ -1,2 +1,4 @@
 # Request flow
 Django routes public pages and authenticated desk requests to school/views.py. Group membership, guardian links and subject assignments determine querysets and valid form choices. Writes and audit rows share atomic transactions. Django admin manages configuration and public copy. Templates render locally without CDNs. Kathmandu local dates are converted to BS for dashboard display. Keep one independent database per demo school. Introduce tenant keys and scoped constraints before sharing infrastructure.
+
+school/finance.py centralizes posting, fee generation, statement and close logic. The bill and billing_worker commands use the same service as the portal. school/academics.py shares score validation between single and class entry and scopes term printing. school/registry.py uses the CLI importer inside an atomic web upload. school/locale.py selects the session locale and converts BS input. Admin CSS and JS are served locally for this demo.
