@@ -4,3 +4,30 @@ from django.apps import AppConfig
 class SchoolConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "school"
+
+    def ready(self):
+        from django.db.models.signals import post_migrate
+
+        post_migrate.connect(grant_office, sender=self)
+
+
+def grant_office(**kwargs):
+    from django.contrib.auth.models import Group, Permission
+
+    group, _ = Group.objects.get_or_create(name="admin")
+    for name in [
+        "branding",
+        "account",
+        "rate",
+        "book",
+        "stop",
+        "rubric",
+        "preparation",
+        "classslot",
+        "guardianlink",
+    ]:
+        group.permissions.add(
+            *Permission.objects.filter(
+                content_type__app_label="school", content_type__model=name
+            ).exclude(codename__startswith="delete")
+        )

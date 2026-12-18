@@ -1,0 +1,19 @@
+{% load labels %}
+<button id="toggle-nav" aria-controls="menu" aria-expanded="false" hidden>☰　{% label "Menu" %}</button>
+<aside id="menu">
+<strong>{{ user }}</strong><small>{% for role in roles %}{% label role|title %} {% endfor %}</small>
+<a href="/desk/">{% label "Overview" %}</a>
+{% if s %}
+{% if finance %}<a href="#fees">{% label "Fees" %}</a>{% endif %}
+<a href="#report">{% label "Results" %}</a><a href="#days">{% label "Attendance" %}</a>
+{% if academic %}<a href="#admit">{% label "Exam schedule" %}</a>{% endif %}
+{% endif %}
+{% for label in forms_by_name %}<a href="#{{ label }}">{% label label %}</a>{% endfor %}
+{% if principal or admin or "teacher" in roles %}<a href="/roll/">{% label "Class register" %}</a><a href="/exams/">{% label "Examinations" %}</a>{% endif %}
+{% if cash or founder or admin %}<a href="/books/">{% label "Ledger & approvals" %}</a><a href="/finance/">{% label "Statements & cash" %}</a>{% endif %}
+{% if founder or cash or principal or admin or "teacher" in roles %}<a href="/personnel/">{% label "Staff & payroll" %}</a>{% endif %}
+{% if admin or cash or principal %}<a href="/transport/">{% label "Transport" %}</a><a href="/library/">{% label "Library" %}</a><a href="/inventory/">{% label "Inventory" %}</a>{% endif %}
+{% if admin %}<a href="/accounts/">{% label "Accounts" %}</a><a href="/registry/">{% label "Registry & staff" %}</a><a href="/manage/">{% label "School settings" %}</a>{% endif %}
+<hr><a href="/password/">{% label "Change password" %}</a>
+{% if admin or founder or cash or principal or "teacher" in roles %}<a href="/factor/">{% label "Authenticator" %}</a>{% endif %}
+</aside>

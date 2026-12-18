@@ -19,6 +19,26 @@ class Named(m.Model):
 
 
 class Bus(Named):
+    registration = m.CharField(max_length=40, blank=True)
+    capacity = m.PositiveSmallIntegerField(
+        default=40, validators=[MinValueValidator(1)]
+    )
+    driver = m.CharField(max_length=80, blank=True)
+    assistant = m.CharField(max_length=80, blank=True)
+    driver_notes = m.CharField(max_length=120, blank=True)
+    assistant_notes = m.CharField(max_length=120, blank=True)
+
+    def clean(self):
+        if self.pk and self.capacity:
+            if (
+                self.student_set.filter(status="Active")
+                .values("run")
+                .annotate(n=m.Count("id"))
+                .filter(n__gt=self.capacity)
+                .exists()
+            ):
+                raise ValidationError("Current riders exceed the proposed capacity.")
+
     route = m.CharField(max_length=150)
 
 
@@ -34,6 +54,8 @@ class Room(Named):
 
 
 class Student(Named):
+    stop = link("Stop", null=True, blank=True)
+    run = m.PositiveSmallIntegerField(default=1, validators=[MinValueValidator(1)])
     guardian = link(User, related_name="children")
     account = m.OneToOneField(User, on_delete=m.PROTECT, null=True, blank=True)
     bus = link(Bus, null=True, blank=True)
@@ -59,6 +81,8 @@ class Student(Named):
         )
 
     def balance(self):
+        if "entry_set" in getattr(self, "_prefetched_objects_cache", {}):
+            return sum(r.amount for r in self.entry_set.all() if r.kind not in HELD)
         return sum(
             self.entry_set.exclude(kind__in=HELD).values_list("amount", flat=True)
         )
@@ -338,12 +362,45 @@ class Attendance(m.Model):
 
 
 class Page(Named):
+    published = m.BooleanField(default=False, db_index=True)
+    kind = m.CharField(
+        max_length=16,
+        choices=[(v, v) for v in ["Page", "Notice", "Event", "Holiday", "Gallery"]],
+        default="Page",
+    )
+    event_date = m.DateField(null=True, blank=True)
+    album = m.CharField(max_length=60, blank=True)
+    alt = m.CharField(max_length=150, blank=True)
+    photo = m.BinaryField(blank=True, null=True)
+
+    def clean(self):
+        if self.kind in ["Event", "Holiday"] and not self.event_date:
+            raise ValidationError("Choose an event date.")
+        if self.photo and not self.alt:
+            raise ValidationError("Describe the image for accessibility.")
+
     name_ne = m.CharField(max_length=100, blank=True)
     body_ne = m.TextField(blank=True)
     body = m.TextField()
 
 
 class Application(Named):
+    category = m.CharField(max_length=20, default="Admission")
+    email = m.EmailField(blank=True)
+    inquiry = m.TextField(blank=True, max_length=1000)
+    status = m.CharField(
+        max_length=16,
+        choices=[(v, v) for v in ["New", "Reviewing", "Responded", "Closed"]],
+        default="New",
+    )
+    response = m.TextField(blank=True, max_length=1500)
+
+    def clean(self):
+        if self.email and not self.email.lower().endswith("@example.invalid"):
+            raise ValidationError(
+                {"email": "Use demo addresses ending in @example.invalid."}
+            )
+
     level = m.CharField(max_length=30)
     guardian = m.CharField(max_length=80)
 
@@ -371,6 +428,15 @@ class Message(m.Model):
 
 
 class Stock(Named):
+    title = link("Book", blank=True, null=True)
+    department = m.CharField(max_length=60, blank=True, verbose_name="Asset category")
+    available = m.PositiveIntegerField(default=0)
+    condition = m.CharField(max_length=60, default="Good")
+    service_due = m.DateField(blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.asset_code} · {self.name}"
+
     category = m.CharField(
         max_length=10, choices=[("Book", "Book"), ("Equipment", "Equipment")]
     )
@@ -455,3 +521,28 @@ class AuthEvent(m.Model):
     username = m.CharField(max_length=150)
     event = m.CharField(max_length=60)
     created = m.DateTimeField(auto_now_add=True, db_index=True)
+
+
+from .resources import Stop, TransportLog, Book, Loan, Movement
+
+
+class Branding(Named):
+    headline = m.CharField(max_length=100, default="Small steps. Higher peaks.")
+    introduction = m.TextField(max_length=500, blank=True)
+    headline_ne = m.CharField(max_length=100, blank=True)
+    introduction_ne = m.TextField(max_length=500, blank=True)
+    locality = m.CharField(max_length=100, default="Jhapa, Nepal")
+    description = m.CharField(max_length=160)
+
+    def clean(self):
+        if Branding.objects.exclude(pk=self.pk).exists():
+            raise ValidationError("Edit the current profile.")
+
+
+class GuardianLink(m.Model):
+    student = link(Student)
+    parent = link(User, limit_choices_to={"groups__name": "parent"})
+    relationship = m.CharField(max_length=60)
+
+    class Meta:
+        unique_together = [("student", "parent")]

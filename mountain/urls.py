@@ -6,11 +6,16 @@ from school.registry import registry
 from school.progress import workflow, history_csv
 from school.attendance import roll, personnel
 from school import security
+from school.operations import resources
+from school.content import photo
 from school.books import books
 from school.finance import statement
 from school.views import home, desk, Login, language
 
 urlpatterns = [
+    path(area + "/", resources, {"area": area})
+    for area in ["library", "transport", "inventory"]
+] + [
     path("exams/", academics),
     path("exams/<int:pk>/", academics),
     path("exams/<int:pk>/<str:kind>/", cards),
@@ -31,6 +36,7 @@ urlpatterns = [
         name="password_reset_confirm",
     ),
     path("health/", security.health),
+    path("photo/<int:pk>/", photo),
     path("books/", books),
     path("finance/", statement),
     path("language/", language),

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from .models import *
 
-admin.site.register([Page, Application, Bus, Room])
+admin.site.register([Branding, GuardianLink, Bus, Room])
 
 from django.shortcuts import redirect
 
@@ -10,7 +10,19 @@ admin.site.login = lambda request, **kwargs: redirect("/login/?next=/manage/")
 
 @admin.register(Stock)
 class StockAdmin(admin.ModelAdmin):
-    list_display = ("asset_code", "name", "category", "borrower", "due")
+    list_display = (
+        "asset_code",
+        "name",
+        "category",
+        "available",
+        "condition",
+        "service_due",
+    )
+    exclude = ("borrower", "due")
+
+    def get_readonly_fields(self, request, obj=None):
+        return ("available", "category", "asset_code") if obj else ("available",)
+
     list_filter = ("category",)
     search_fields = ("name", "asset_code")
 
@@ -113,3 +125,45 @@ class ScheduleAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Rubric)
+
+admin.site.register([Stop, Book])
+
+from .content import EditPage
+
+
+@admin.register(Page)
+class Editor(admin.ModelAdmin):
+    form = EditPage
+    list_display = ("name", "kind", "published", "event_date", "album")
+    list_filter = ("kind", "published")
+    search_fields = ("name", "name_ne", "body")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer("photo")
+
+
+@admin.register(Application)
+class Inbox(admin.ModelAdmin):
+    list_display = ("name", "category", "status", "level")
+    list_filter = ("category", "status")
+    readonly_fields = ("category", "name", "level", "guardian", "inquiry", "email")
+
+    def has_add_permission(self, request):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if (
+            obj.email
+            and obj.email.endswith("@example.invalid")
+            and obj.response
+            and obj.status == "Responded"
+            and {"status", "response"}.intersection(form.changed_data)
+        ):
+            from django.core.mail import send_mail
+            from django.conf import settings
+
+            if settings.DEMO:
+                send_mail(
+                    "Mini Mountain · demo enquiry", obj.response, None, [obj.email]
+                )

@@ -1,0 +1,11 @@
+{% load labels %}
+{% if quick %}<div class="shortcuts">{% for name,value,link in quick %}<a href="{{ link }}"><strong>{{ value }}</strong> {% label name %} <span aria-hidden="true">↗</span></a>{% endfor %}</div>{% endif %}
+{% for card in family_cards %}
+<article class="card family">
+<div class="row"><a href="/desk/{{ card.child.pk }}/"><h2>{{ card.child }}</h2></a><span class="tag">{{ card.room }}</span></div>
+<div class="grid"><a href="/desk/{{ card.child.pk }}/#days">{% label 'Attendance' %}<strong>{% if card.attendance %}{% label card.attendance.status %} · {{ card.attendance.date }}{% else %}—{% endif %}</strong></a>
+<a href="/desk/{{ card.child.pk }}/#fees">{% label 'Fees' %}<strong>{{ card.child.balance|npr }}</strong></a><a href="/desk/{{ card.child.pk }}/#report">{% label 'Results' %}<strong>{{ card.count }} {% label 'Published' %}</strong></a></div>
+{% if card.message %}<p>{% label 'Message' %} · {{ card.message.body|truncatechars:130 }}</p>{% endif %}
+{% if card.homework %}<p>{% label card.homework.kind %} · {{ card.homework.name }}</p>{% endif %}
+<div class="row"><a href="/desk/{{ card.child.pk }}/#admit">{% label 'Exam schedule' %}</a><a href="/desk/{{ card.child.pk }}/#Message">{% label 'Message' %}</a><a href="/desk/{{ card.child.pk }}/#RequestLeave">{% label 'RequestLeave' %}</a></div></article>
+{% endfor %}

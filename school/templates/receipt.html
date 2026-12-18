@@ -5,4 +5,4 @@
 <h2>{{ s }}</h2><table><tr><th>Description</th><th>Amount (NPR)</th></tr><tr><td>{{ item.kind }} · {{ item.note }} {% if item.source %} / {{ item.source.reference }}{% endif %}</td><td><strong>{{ item.amount|floatformat:2|cut:"-" }}</strong></td></tr></table>
 <p>Recorded by {{ item.actor }}</p>{% for a in item.adjustments.all %}<p>{{ a.kind }} · {{ a.reference }} · NPR {{ a.amount }}</p>{% endfor %}
 <br><p>________________________<br>Authorized signature</p></article>
-<button onclick="print()">Print {{ item.kind }}</button> <a href="/desk/{{ s.pk }}/">Back to student</a>{% endblock %}
+<a class="btn hide" href="?download=1">Download HTML</a> <button onclick="print()">Print {{ item.kind }}</button> <a href="/desk/{{ s.pk }}/">Back to student</a>{% endblock %}

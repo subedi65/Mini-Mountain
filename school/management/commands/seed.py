@@ -166,7 +166,7 @@ Photo & video gallery|Media placeholders • Classroom photographs and video tou
 Achievements|No verified achievements submitted.
 Contact|Bharadashi-06, Jhapa, Nepal • office@example.invalid""".splitlines():
             name, body = line.split("|")
-            Page.objects.create(name=name, body=body)
+            Page.objects.create(name=name, body=body, published=True)
         from importlib import import_module
 
         import_module("school.migrations.0007_demo_ne").populate(Page)

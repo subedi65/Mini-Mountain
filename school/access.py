@@ -11,7 +11,8 @@ def require(user, *roles):
 
 def family(user):
     return Student.objects.filter(
-        Q(guardian=user, guardian__groups__name="parent")
+        Q(guardianlink__parent=user, guardianlink__parent__groups__name="parent")
+        | Q(guardian=user, guardian__groups__name="parent")
         | Q(account=user, account__groups__name="student")
     ).distinct()
 

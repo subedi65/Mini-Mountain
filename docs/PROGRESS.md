@@ -16,3 +16,5 @@ Phase 3 finance checkpoint — 30 Django tests passed on isolated SQLite. Vouche
 Academic and staff checkpoint — 34 tests passed, including staged publication, revisions, schedule conflicts, audited attendance and payroll.
 
 Access checkpoint — 38 tests passed. Individual credential issuance, session invalidation, temporary password change, reset and optional authenticator checks added. PostgreSQL and Docker unavailable.
+
+Operations checkpoint — 44 integration tests passed and Chrome passed separately at 390, 768 and 1280 px. Added CMS publication, contact inbox, two-child demo, transport runs, loan circulation, stock movements and dashboard summaries.

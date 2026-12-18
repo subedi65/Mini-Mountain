@@ -43,19 +43,30 @@ def limited(request, key):
 class Apply(forms.ModelForm):
     class Meta:
         model = Application
-        fields = "__all__"
+        fields = ["name", "level", "guardian", "email", "inquiry"]
 
 
 def home(request, pk=None):
-    pages = Page.objects.order_by("pk")
+    from .content import Contact
+
+    pages = Page.objects.filter(published=True).defer("photo").order_by("pk")
     page = get_object_or_404(pages, pk=pk) if pk else None
     if request.session.get("np"):
         for record in list(pages) + ([page] if page else []):
             record.name = record.name_ne or record.name
             record.body = record.body_ne or record.body
     form = None
-    if page and page.pk == 3:
-        form = translate_form(Apply(request.POST or None))
+    events = sorted(
+        [p for p in pages if p.kind in ["Event", "Holiday"]], key=lambda p: p.event_date
+    )
+    notices = [p for p in pages if p.kind == "Notice"][::-1]
+    gallery = [p for p in pages if p.kind == "Gallery"]
+    if page and page.pk in (3, 14):
+        form = translate_form(
+            (Apply if page.pk == 3 else Contact)(request.POST or None)
+        )
+        if page.pk == 14:
+            form.instance.category = "Contact"
         if request.method == "POST":
             if limited(request, "apply"):
                 return HttpResponse(status=429)
@@ -102,8 +113,10 @@ def desk(request, pk=None, receipt=None):
     office = admin or principal or cash
     rooms = Room.objects.order_by("pk")
     assigned = Subject.objects.filter(teacher=user, teacher__groups__name="teacher")
-    scope = Q(guardian=user, guardian__groups__name="parent") | Q(
-        account=user, account__groups__name="student"
+    scope = (
+        Q(guardianlink__parent=user, guardianlink__parent__groups__name="parent")
+        | Q(guardian=user, guardian__groups__name="parent")
+        | Q(account=user, account__groups__name="student")
     )
     teaching = Q(enrollment__current=True, enrollment__room__subject__in=assigned)
     students = Student.objects.all()
@@ -112,6 +125,11 @@ def desk(request, pk=None, receipt=None):
         rooms = rooms.filter(
             enrollment__current=True, enrollment__student__in=students
         ).distinct()
+    notices = (
+        Page.objects.filter(published=True, kind__in=["Notice", "Holiday", "Event"])
+        .defer("photo")
+        .order_by("-id")[:4]
+    )
     today = timezone.localdate()
     bs = nepali_datetime.date.from_datetime_date(today)
     forms_by_name = {}
@@ -144,6 +162,12 @@ def desk(request, pk=None, receipt=None):
                 pk=receipt,
                 kind__in=["Payment", "Invoice", *HELD, "Refund"],
             )
+            if request.GET.get("download"):
+                response = render(request, "receipt_download.html", locals())
+                response["Content-Disposition"] = (
+                    f'attachment; filename="Mini-Mountain-{item.pk}.html"'
+                )
+                return response
             return render(request, "receipt.html", locals())
         if finance:
             from .ledger import settle
@@ -199,6 +223,12 @@ def desk(request, pk=None, receipt=None):
             )
             add(
                 "Update",
+                stop=forms.ModelChoiceField(
+                    Stop.objects.select_related("bus"), required=False, initial=s.stop
+                ),
+                run=forms.IntegerField(
+                    min_value=1, max_value=32767, required=False, initial=s.run
+                ),
                 status=forms.ChoiceField(
                     choices=Student._meta.get_field("status").choices, initial=s.status
                 ),
@@ -271,6 +301,11 @@ def desk(request, pk=None, receipt=None):
 
             annual_data = annual(e)
     else:
+        from .dashboard import overview, family_overview
+
+        quick = overview(user, roles, assigned, today)
+        if roles & {"parent", "student"}:
+            family_cards = family_overview(user)
         if assigned.exists():
             add(
                 "Lesson",
@@ -344,7 +379,18 @@ def desk(request, pk=None, receipt=None):
             queue = Result.objects.filter(
                 stage__in=["Submitted", "Verified", "Approved"]
             ).select_related("enrollment__student", "exam__subject__room")[:10]
-        q = request.GET.get("q", "").strip()[:80]
+        from .locale import digits
+
+        q = digits(request.GET.get("q", "").strip()[:80])
+        sessions = (
+            rooms.order_by("session").values_list("session", flat=True).distinct()
+        )
+        academic_year = request.GET.get("session", "")[:12]
+        if academic_year:
+            students = students.filter(
+                enrollment__room__session=academic_year, enrollment__current=True
+            )
+            rooms = rooms.filter(session=academic_year)
         room = request.GET.get("room", "")
         if room.isdecimal() and len(room) < 9:
             students = students.filter(
@@ -392,6 +438,8 @@ def desk(request, pk=None, receipt=None):
                     ]
                 )
             return response
+        if cash:
+            students = students.prefetch_related("entry_set")
         rows = Paginator(students, 15).get_page(request.GET.get("p"))
         params = request.GET.copy()
         params.pop("p", None)
@@ -427,7 +475,9 @@ def desk(request, pk=None, receipt=None):
                         history.filter(current=True).update(current=False)
                         Enrollment.objects.create(student=s, **d)
                     elif action == "Update":
-                        Student.objects.filter(pk=pk).update(**d)
+                        from .operations import assign
+
+                        assign(s, **d)
                     elif action == "Invoice":
                         if not invoice(user, s, d["fee"], d["month"])[1]:
                             raise ValueError("This invoice already exists.")
