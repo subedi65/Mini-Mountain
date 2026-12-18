@@ -45,3 +45,4 @@ The prepared workspace has already been migrated. For another copy, stop the old
 - Use नेपाली in the header. Portal dates with a format hint accept Gregorian dates or e.g. BS २०८३-०१-०१. Billing periods and Django admin dates remain Gregorian.
 
 See docs/TESTING.md for the complete verification command and docs/PROGRESS.md for limitations.
+# Mini-Mountain
