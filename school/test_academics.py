@@ -7,7 +7,9 @@ from .models import Exam, Enrollment, Result, User
 class Academics(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed")
+        from .testing import seed_fixture
+
+        seed_fixture()
         cls.exam = Exam.objects.get(pk=2)
         cls.exam.internal_max = 20
         cls.exam.practical_max = 10

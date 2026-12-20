@@ -548,3 +548,11 @@ class GuardianLink(m.Model):
 
     class Meta:
         unique_together = [("student", "parent")]
+
+
+class AttemptWindow(m.Model):
+    """Bounded shared sign-in and anonymous form counters, no raw addresses."""
+
+    key = m.CharField(primary_key=True, max_length=64)
+    expires = m.DateTimeField(db_index=True)
+    hits = m.PositiveIntegerField(default=0)

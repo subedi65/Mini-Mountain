@@ -1,0 +1,35 @@
+name: mini-mountain-rehearsal
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD_FILE: /run/secrets/database
+    secrets: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - database:/var/lib/postgresql/data
+  web:
+    build: .
+    environment:
+      DJANGO_SETTINGS_MODULE: mountain.compose
+      MM_ENV: demo
+      MM_LOCAL_DIR: /state
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["demo-state:/state"]
+    secrets: [database]
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-ec", "umask 077 && python manage.py migrate --noinput && exec gunicorn --bind=0.0.0.0:8000 --workers=2 mountain.wsgi:application"]
+secrets:
+  database:
+    file: .local-compose-db
+volumes:
+  database:
+  demo-state:

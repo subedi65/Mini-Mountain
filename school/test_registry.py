@@ -7,7 +7,9 @@ from .models import Student, StaffProfile, User, Result, Enrollment
 class Registry(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed")
+        from .testing import seed_fixture
+
+        seed_fixture()
 
     def setUp(self):
         self.client.force_login(User.objects.get(username="admin"))

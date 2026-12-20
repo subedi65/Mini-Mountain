@@ -18,7 +18,12 @@ from django.contrib.auth.signals import (
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q
-from django.core.cache import cache
+from datetime import timedelta
+from django.utils import timezone
+from django.utils.crypto import salted_hmac
+from django.conf import settings
+from django.utils.cache import add_never_cache_headers
+from .models import AttemptWindow
 from django.core.paginator import Paginator
 from django.dispatch import receiver
 from django.shortcuts import get_object_or_404, redirect, render
@@ -38,16 +43,32 @@ def state(user):
     return AccessState.objects.get_or_create(user=user)[0]
 
 
+@transaction.atomic
 def throttle(request, area, limit=15):
-    key = f"{area}:{request.META.get('REMOTE_ADDR', '-')}"
-    cache.add(key, 0, 60)
-    return cache.incr(key) > limit
+    now = timezone.now()
+    key = salted_hmac(
+        area, request.META.get("REMOTE_ADDR", "-"), algorithm="sha256"
+    ).hexdigest()
+    window, new = AttemptWindow.objects.select_for_update().get_or_create(
+        key=key, defaults={"expires": now + timedelta(minutes=1)}
+    )
+    if window.expires <= now:
+        window.expires = now + timedelta(minutes=1)
+        window.hits = 0
+    if window.hits >= limit:
+        return True
+    window.hits += 1
+    window.save()
+    if new:
+        AttemptWindow.objects.filter(expires__lt=now).delete()
+    return False
 
 
 @receiver(user_logged_in)
 def logged_in(sender, user, request, **kwargs):
     if request:
         request.session["epoch"] = state(user).epoch
+        request.session["issued"] = int(time.time())
     AuthEvent.objects.create(username=user.username, event="Login")
 
 
@@ -68,12 +89,25 @@ def account_guard(get_response):
     def middleware(request):
         if request.user.is_authenticated:
             profile = state(request.user)
-            if request.session.get("epoch") != profile.epoch:
+            if (
+                request.session.get("epoch") != profile.epoch
+                or time.time() - request.session.get("issued", 0)
+                >= settings.SESSION_MAX_LIFETIME
+            ):
+                AuthEvent.objects.create(
+                    username=request.user.username, event="Session expired or revoked"
+                )
                 logout(request)
                 return redirect("/login/")
             if profile.temporary and request.path not in ("/password/", "/logout/"):
                 return redirect("/password/")
-        return get_response(request)
+        response = get_response(request)
+        if request.user.is_authenticated:
+            add_never_cache_headers(response)
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        return response
 
     return middleware
 
@@ -124,6 +158,14 @@ class Change(PasswordChangeView):
 
 
 class Reset(PasswordResetView):
+    def dispatch(self, request, *args, **kwargs):
+        if not settings.DEMO:
+            return HttpResponse(
+                "Recovery delivery disabled. Contact the account administrator.",
+                status=503,
+            )
+        return super().dispatch(request, *args, **kwargs)
+
     template_name = "password.html"
     email_template_name = "reset_email.txt"
     success_url = "/login/"
@@ -180,7 +222,11 @@ def factor(request):
             profile.otp = "" if profile.otp else key
             profile.epoch += 1
             profile.counter = step
-            profile.save()
+            if not AccessState.objects.filter(
+                pk=profile.pk, epoch=profile.epoch - 1, counter__lt=step
+            ).update(otp=profile.otp, epoch=profile.epoch, counter=step):
+                return HttpResponse("Use a fresh code.", status=409)
+            request.session.cycle_key()
             request.session.pop("setup", None)
             request.session["epoch"] = profile.epoch
             AuthEvent.objects.create(

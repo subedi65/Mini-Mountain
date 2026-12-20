@@ -11,7 +11,9 @@ from .models import Student, User, Entry, Fee, Close, Enrollment
 class Finance(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed")
+        from .testing import seed_fixture
+
+        seed_fixture()
         cls.actor = User.objects.get(username="accountant")
         cls.s = Student.objects.create(
             name="Test", guardian=User.objects.get(username="parent")

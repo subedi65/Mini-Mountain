@@ -125,19 +125,25 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 import os
 import secrets
+from django.core.exceptions import ImproperlyConfigured
+
+ENVIRONMENT = os.getenv("MM_ENV", "demo")
+if ENVIRONMENT not in ("demo", "production"):
+    raise ImproperlyConfigured("Set MM_ENV to demo or production")
+LOCAL_DIR = Path(os.getenv("MM_LOCAL_DIR", BASE_DIR))
 
 
 def local_key(name):
     if os.getenv(name):
         return os.environ[name]
-    path = BASE_DIR / (".local-" + name)
+    path = LOCAL_DIR / (".local-" + name)
     if not path.exists():
         with open(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w") as f:
             f.write(secrets.token_urlsafe(32))
     return path.read_text().strip()
 
 
-DEMO = os.getenv("MM_ENV", "demo") == "demo"
+DEMO = ENVIRONMENT == "demo"
 SECRET_KEY = local_key("MM_SECRET") if DEMO else os.environ["MM_SECRET"]
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 INSTALLED_APPS += ["school"]
@@ -151,20 +157,37 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 DATABASES["default"]["OPTIONS"] = {"transaction_mode": "IMMEDIATE", "timeout": 20}
 
 STATIC_ROOT = BASE_DIR / "static-root"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = LOCAL_DIR / "media"
 MEDIA_URL = "/media/"
 FILE_UPLOAD_PERMISSIONS = 0o600
 SESSION_SAVE_EVERY_REQUEST = True
 PASSWORD_RESET_TIMEOUT = 1800
 DEFAULT_FROM_EMAIL = "demo@example.invalid"
 EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
-EMAIL_FILE_PATH = BASE_DIR / ".local-mail"
-if not DEMO:
-    from django.core.exceptions import ImproperlyConfigured
+EMAIL_FILE_PATH = LOCAL_DIR / ".local-mail"
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_MAX_LIFETIME = 8 * 3600
+SECURE_REFERRER_POLICY = "same-origin"
+DATA_UPLOAD_MAX_MEMORY_SIZE = 3 * 1024 * 1024
 
+if not DEMO:
     if len(SECRET_KEY) < 50:
         raise ImproperlyConfigured("Configure a private MM_SECRET")
-    ALLOWED_HOSTS = os.environ["MM_HOSTS"].split(",")
+    ALLOWED_HOSTS = [h.strip() for h in os.environ["MM_HOSTS"].split(",")]
+    if any(not h or "*" in h or h.startswith(".") for h in ALLOWED_HOSTS):
+        raise ImproperlyConfigured("Use explicit trusted hosts")
+    MEDIA_ROOT = Path(os.environ["MM_PRIVATE_ROOT"])
+    if not MEDIA_ROOT.is_absolute() or MEDIA_ROOT.resolve().is_relative_to(
+        BASE_DIR.resolve()
+    ):
+        raise ImproperlyConfigured("Private storage must be outside the application")
+    SESSION_COOKIE_AGE = 1800
+    SESSION_COOKIE_NAME = "__Host-mm-session"
+    CSRF_COOKIE_NAME = "__Host-mm-csrf"
+    SECURE_HSTS_SECONDS = int(os.getenv("MM_HSTS_SECONDS", "0"))
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -179,9 +202,7 @@ if not DEMO:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = True
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-    EMAIL_HOST = os.getenv("MM_SMTP_HOST", "localhost")
-    EMAIL_USE_TLS = True
+    EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

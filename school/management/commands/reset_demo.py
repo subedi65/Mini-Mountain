@@ -20,6 +20,7 @@ class Command(BaseCommand):
         import sqlite3
 
         path = BASE_DIR / (".local-backup-" + datetime.now().strftime("%Y%m%d%H%M%S%f"))
+        path.touch(mode=0o600, exist_ok=False)
         with sqlite3.connect(path) as backup:
             connection.connection.backup(backup)
         connection.close()

@@ -58,3 +58,8 @@ from django.conf import settings
 
 if settings.DEMO:
     urlpatterns += [re_path(r"^static/(?P<path>admin/.*)$", serve, {"insecure": True})]
+
+handler400 = "mountain.errors.bad_request"
+handler403 = "mountain.errors.denied"
+handler404 = "mountain.errors.missing"
+handler500 = "mountain.errors.failed"

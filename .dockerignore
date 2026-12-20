@@ -1,0 +1,12 @@
+**
+!manage.py
+!requirements.txt
+!mountain/
+!mountain/*.py
+!school/
+!school/**/*.py
+!school/templates/**
+!school/locale/ne/LC_MESSAGES/django.mo
+**/__pycache__/
+**/.local*
+**/*.sqlite3*

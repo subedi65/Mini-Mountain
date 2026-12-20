@@ -8,11 +8,16 @@ from school.apps import resetting
 class Command(DjangoFlush):
     def handle(self, **options):
         db = connections[options["database"]]
-        if (
-            not settings.DEMO
-            or str(db.settings_dict["NAME"]) == str(settings.BASE_DIR / "db.sqlite3")
-            and not resetting.get()
-        ):
+        name = str(db.settings_dict["NAME"])
+        testing = (
+            db.vendor == "sqlite"
+            and (
+                "mode=memory" in name
+                or name.endswith(".sqlite3")
+                and name == db.settings_dict["TEST"]["NAME"]
+            )
+        ) or (db.vendor == "postgresql" and name.startswith("test_"))
+        if not settings.DEMO or not (testing or resetting.get()):
             raise CommandError(
                 "Use the guarded reset_demo command for the local fixture."
             )

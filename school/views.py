@@ -4,7 +4,7 @@ import csv
 from decimal import Decimal
 import nepali_datetime
 from django import forms
-from django.core.cache import cache
+from .security import throttle
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
@@ -35,9 +35,7 @@ class Login(LoginView):
 
 
 def limited(request, key):
-    key += request.META["REMOTE_ADDR"]
-    cache.add(key, 0, 60)
-    return cache.incr(key) > 20
+    return throttle(request,key,20)
 
 
 class Apply(forms.ModelForm):

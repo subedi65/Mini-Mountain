@@ -26,3 +26,6 @@ The migration retained 11,420 original school records across the original column
 - Core navigation and public content are bilingual. Specialist forms, print wording and configuration have English fallback. Accounting close periods are Gregorian. Calendar consistency checks use the installed conversion library.
 - Individual account passwords and optional TOTP work locally. File mail, process-local throttling, local OTP storage and administrator privileges need deployment review. PostgreSQL and Docker were unavailable. HSTS is pending a verified domain and TLS.
 - Next task is an isolated PostgreSQL and operational rehearsal using synthetic data only. See ROADMAP.md. Physical printing and live user acceptance remain unverified.
+
+## Phase 4 • infrastructure checkpoint
+Approved Phase 3 synchronized and verified on public main. A disposable PostgreSQL 16.2 private-socket rehearsal compared 43 tables, 1,000 pupils, 2,910 entries, NPR 1,540,000 signed and NPR 4,603,000 on each side of the ledger before and after restore. Fixed PostgreSQL test sequence isolation. Passed 56 PostgreSQL tests and 57 SQLite tests including Chrome. Added shared request counters, absolute session expiry, recovery restrictions, private archive automation, error pages and a local Compose profile. Docker engine unavailable. HSTS remains a deployment gate. See DEPLOYMENT.md.

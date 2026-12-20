@@ -6,7 +6,9 @@ from .models import *
 class Office(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed")
+        from .testing import seed_fixture
+
+        seed_fixture()
 
     def login(self, name):
         self.client.force_login(User.objects.get(username=name))

@@ -11,7 +11,9 @@ from .models import User, AccessState, AuthEvent
 class Security(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed")
+        from .testing import seed_fixture
+
+        seed_fixture()
 
     def setUp(self):
         cache.clear()
@@ -120,12 +122,29 @@ class Security(TestCase):
             self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_throttle(self):
-        from django.core.cache import cache
+        from .models import AttemptWindow
 
-        cache.set("auth127.0.0.1", 20, 60)
-        try:
+        for _ in range(20):
             self.assertEqual(
-                self.client.post("/login/", dict(username="teacher")).status_code, 429
+                self.client.post("/login/", dict(username="teacher")).status_code, 200
             )
-        finally:
-            cache.clear()
+        cache.clear()
+        self.assertEqual(
+            Client().post("/login/", dict(username="teacher")).status_code, 429
+        )
+        self.assertNotIn("127.0.0.1", AttemptWindow.objects.get().key)
+        self.assertEqual(
+            Client().post("/login/", REMOTE_ADDR="127.0.0.2").status_code, 200
+        )
+
+    @override_settings(SESSION_MAX_LIFETIME=0)
+    def test_session_lifetime(self):
+        self.client.force_login(User.objects.get(username="parent"))
+        self.assertRedirects(self.client.get("/desk/"), "/login/")
+        self.assertTrue(
+            AuthEvent.objects.filter(event="Session expired or revoked").exists()
+        )
+
+    @override_settings(DEMO=False)
+    def test_recovery_disabled(self):
+        self.assertEqual(self.client.get("/reset/").status_code, 503)
