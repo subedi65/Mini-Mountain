@@ -146,3 +146,21 @@ class Academics(TestCase):
         self.exam.end = time(11)
         with self.assertRaises(ValidationError):
             self.exam.full_clean()
+
+    def test_annual_requires_every_published_terminal(self):
+        from .progress import annual
+
+        principal = User.objects.get(username="principal")
+        self.assertIsNone(annual(self.a)["average"])
+        for exam in Exam.objects.filter(subject__room=self.a.room):
+            Result.objects.update_or_create(
+                enrollment=self.a,
+                exam=exam,
+                defaults={"marks": 60, "approved": principal, "stage": "Published"},
+            )
+        self.assertEqual(annual(self.a)["decision"], "Eligible")
+        self.assertEqual(annual(self.a)["average"], 60)
+        self.a.result_set.filter(exam=self.exam).update(marks=20)
+        self.assertEqual(annual(self.a)["decision"], "Review")
+        self.a.result_set.filter(exam=self.exam).update(stage="Submitted")
+        self.assertIsNone(annual(self.a)["average"])

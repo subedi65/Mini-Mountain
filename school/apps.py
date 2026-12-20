@@ -6,6 +6,7 @@ class SchoolConfig(AppConfig):
     name = "school"
 
     def ready(self):
+        from . import billing_history
         from django.db.models.signals import post_migrate
 
         post_migrate.connect(grant_office, sender=self)

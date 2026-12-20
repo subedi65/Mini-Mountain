@@ -78,6 +78,33 @@ class Pilot(TransactionTestCase):
             sorted(race([scheduled, scheduled])),
             [0, Enrollment.objects.filter(room_id=1).count()],
         )
+        from .finance import review
+
+        original = Entry.objects.get(reference="RACE")
+        founder = User.objects.get(username="founder")
+        tasks = [
+            post(
+                cashier,
+                student,
+                "Refund",
+                Decimal("75"),
+                f"partial-{i}",
+                "check",
+                original,
+            )
+            for i in range(2)
+        ]
+
+        def decide(task):
+            try:
+                review(founder, task.pk, "Approve", "checked")
+                return 1
+            except ValueError:
+                return 0
+
+        self.assertEqual(sum(race([lambda t=t: decide(t) for t in tasks])), 1)
+        self.assertEqual(original.adjustments.get().amount, Decimal("75"))
+        call_command("check_journal")
         users = [
             "parent",
             "student",

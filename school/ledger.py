@@ -174,3 +174,66 @@ def totals(entries):
         trial[debit][0] += abs(amount)
         trial[credit][1] += abs(amount)
     return trial
+
+
+class BillingState(Frozen):
+    enrollment = link("Enrollment")
+    student = link(Student)
+    effective = m.DateField()
+    active = m.BooleanField()
+    bus = link("Bus", null=True)
+    guardians = m.JSONField()
+    scholarship = m.PositiveSmallIntegerField()
+    sibling = m.PositiveSmallIntegerField()
+    reason = m.CharField(max_length=150)
+    actor = link(User, null=True)
+    created = m.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [m.Index(fields=["student", "effective", "id"])]
+        constraints = [
+            m.CheckConstraint(
+                condition=m.Q(scholarship__lte=100 - m.F("sibling")),
+                name="billing_aid_limit",
+            )
+        ]
+
+
+class InvoiceBasis(Frozen):
+    invoice = m.OneToOneField(Entry, on_delete=m.PROTECT)
+    fee = link(Fee)
+    state = link(BillingState)
+    period = m.CharField(max_length=10)
+    base = m.DecimalField(max_digits=10, decimal_places=2)
+    scholarship = m.PositiveSmallIntegerField()
+    sibling = m.PositiveSmallIntegerField()
+    sibling_state = link(BillingState, null=True, related_name="supporting")
+    scheduled = m.BooleanField()
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(
+                fields=["fee", "state", "period"], name="one_billing_basis"
+            )
+        ]
+
+
+class Allocation(Frozen):
+    """Signed change to a credit/charge pair caused by one posting."""
+
+    event = link(Entry, related_name="movements")
+    credit = link(Entry, related_name="uses")
+    charge = link(Entry, related_name="settlements")
+    amount = m.DecimalField(max_digits=12, decimal_places=2)
+    reconstructed = m.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            m.UniqueConstraint(
+                fields=["event", "credit", "charge"], name="one_allocation_delta"
+            ),
+            m.CheckConstraint(
+                condition=~m.Q(amount=0) & ~m.Q(credit=m.F("charge")),
+                name="allocation_delta",
+            ),
+        ]

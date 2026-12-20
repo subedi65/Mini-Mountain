@@ -120,7 +120,16 @@ def workflow(request, pk):
 
 def annual(enrollment):
     room = enrollment.room
-    expected = Exam.objects.filter(subject__room=room).count()
+    subjects = set(room.subject_set.values_list("pk", flat=True))
+    configured = list(
+        Exam.objects.filter(subject__room=room).values_list("subject_id", "name")
+    )
+    terms = {"First Terminal", "Second Terminal", "Third Terminal", "Final Terminal"}
+    complete = bool(subjects) and all(
+        {name for subject, name in configured if subject == pk} == terms
+        for pk in subjects
+    )
+    expected = max(len(configured), 4 * len(subjects))
     results = list(
         enrollment.result_set.filter(approved__isnull=False)
         .select_related("exam__subject")
@@ -136,7 +145,9 @@ def annual(enrollment):
             (name, items, round(sum(scores) / len(scores), 1) if scores else None)
         )
     ready = (
-        bool(results)
+        complete
+        and len(set(configured)) == len(configured)
+        and all(r.stage == "Published" for r in results)
         and expected == len(results)
         and not any(r.development for r in results)
     )

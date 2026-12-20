@@ -30,7 +30,11 @@ RESTRICTED = {
 def review(actor, pk, decision, reason):
     guard()
     task = Request.objects.select_for_update().get(pk=pk)
-    if not actor.groups.filter(name="founder").exists() or actor == task.maker:
+    if (
+        not actor.is_active
+        or not actor.groups.filter(name="founder").exists()
+        or actor == task.maker
+    ):
         raise PermissionDenied()
     if (
         task.decision != "Pending"
@@ -38,11 +42,19 @@ def review(actor, pk, decision, reason):
         or not reason.strip()
     ):
         raise ValueError("Already decided or missing decision details.")
+    task.decision = decision
+    task.checker = actor
+    task.reason = reason
+    task.decided = timezone.now()
+    task.save()
     if decision == "Approve" and task.kind == "Aid terms":
         scholarship, sibling = map(int, task.note.split("/"))
-        Student.objects.filter(pk=task.student_id).update(
-            scholarship=scholarship, sibling=sibling
-        )
+        if min(scholarship, sibling) < 0 or scholarship + sibling > 100:
+            raise ValueError("Invalid aid terms.")
+        pupil = Student.objects.select_for_update().get(pk=task.student_id)
+        pupil.scholarship = scholarship
+        pupil.sibling = sibling
+        pupil.save(update_fields=["scholarship", "sibling"])
     elif decision == "Approve":
         post(
             task.maker,
@@ -54,31 +66,12 @@ def review(actor, pk, decision, reason):
             task.source,
             approval=task,
         )
-    task.decision = decision
-    task.checker = actor
-    task.reason = reason
-    task.decided = timezone.now()
-    task.save()
     Audit.objects.create(
         actor=actor, action=f"{decision} request {pk}: {task.reference}"[:150]
     )
 
 
 CASH = ("Payment", "Refund", "Expense", "Salary", *HELD)
-
-
-def has_sibling(s):
-    from django.db.models import Q
-
-    guardians = [s.guardian_id, *s.guardianlink_set.values_list("parent_id", flat=True)]
-    return (
-        Student.objects.filter(
-            Q(guardian_id__in=guardians) | Q(guardianlink__parent_id__in=guardians),
-            status="Active",
-        )
-        .exclude(pk=s.pk)
-        .exists()
-    )
 
 
 def normalize(ref):
@@ -111,10 +104,43 @@ def post(
         raise ValueError("Select this pupil’s invoices only.")
     if expense and (expense.category != "Expense" or kind != "Expense"):
         raise ValueError("Choose an expense account only for expenses.")
+    from .access import require
+
+    require(actor, "accountant")
+    if kind not in {
+        *RESTRICTED,
+        "Payment",
+        "Debit",
+        "Deposit received",
+        "Salary",
+        "Expense",
+    }:
+        raise ValueError("Unknown posting type.")
+    if kind != "Reversal" and (student is None) != (kind in ("Salary", "Expense")):
+        raise ValueError("Incorrect account for this posting.")
+    amount = Decimal(amount)
+    if (
+        not reference.strip()
+        or len(reference.strip().upper()) > 150
+        or not amount.is_finite()
+        or amount.as_tuple().exponent < -2
+    ):
+        raise ValueError("Check reference and amount in paisa.")
     if approval and (
         approval.maker != actor
         or approval.reference != normalize(reference)
-        or approval.decision != "Pending"
+        or not Request.objects.filter(
+            pk=approval.pk,
+            maker=actor,
+            decision="Approve",
+            checker__isnull=False,
+            amount=amount,
+            kind=kind,
+            student=student,
+            source=source,
+            reference=normalize(reference),
+            note=note,
+        ).exists()
     ):
         raise PermissionDenied
     if not approval and Request.objects.filter(reference=normalize(reference)).exists():
@@ -184,13 +210,40 @@ def post(
     )
 
 
-@transaction.atomic
-def invoice(actor, s, fee, month):
-    month = digits(month.strip().upper())
-    lock("journal")
-    first = period_start(month)
-    if month.startswith("BS ") != fee.bs:
-        raise ValueError("Use the calendar configured for this fee.")
+def cutoff(first, bs):
+    from datetime import timedelta
+
+    # The last day of the billing month, including short BS months.
+    if first.year == 9999 and first.month == 12:
+        raise ValueError("Unsupported billing period.")
+    last = first + timedelta(days=26)
+    while month_parts(last + timedelta(days=1), bs)[:2] == month_parts(first, bs)[:2]:
+        last += timedelta(days=1)
+    return last
+
+
+def in_schedule(fee, first):
+    if not fee.starts:
+        return True
+    year, month, _ = month_parts(first, fee.bs)
+    sy, sm, _ = month_parts(fee.starts, fee.bs)
+    elapsed = (year - sy) * 12 + month - sm
+    return (
+        elapsed >= 0
+        and not elapsed % fee.interval
+        and (not fee.ends or first <= fee.ends)
+    )
+
+
+def _charge(actor, fee, month, first, state, households, scheduled):
+    from .models import InvoiceBasis
+
+    if not state or state.enrollment.room_id != fee.room_id:
+        raise ValueError(
+            "No active class record for that month. Check billing history."
+        )
+    if fee.name.strip().casefold() == "bus" and not state.bus_id:
+        raise ValueError("No transport recorded for that month.")
     if is_closed(first.strftime("%Y-%m")):
         raise ValueError("Billing period closed.")
     policy = (
@@ -201,53 +254,98 @@ def invoice(actor, s, fee, month):
     price = policy or fee
     if price.amount <= 0:
         raise ValueError("Configure a positive rate.")
-    discount = 0
-    if price.aid:
-        discount = s.scholarship
-        if s.sibling and has_sibling(s):
-            discount += s.sibling
+    related = None
+    scholarship = state.scholarship if price.aid else 0
+    if price.aid and state.sibling:
+        related = next(
+            (
+                other
+                for g in state.guardians
+                for other in households[g]
+                if other.student_id != state.student_id
+            ),
+            None,
+        )
+    sibling = state.sibling if related else 0
+    discount = scholarship + sibling
     amount = (Decimal(price.amount) * (100 - discount) / 100).quantize(
         Decimal(".01"), rounding=ROUND_HALF_UP
     )
     if amount < 0:
         raise ValueError("Aid exceeds 100%.")
-    return Entry.objects.get_or_create(
-        reference=f"I-{s.pk}-{fee.name}-{month}",
+    item, created = Entry.objects.get_or_create(
+        reference=f"I-{state.student_id}-{fee.name}-{month}",
         defaults=dict(
             actor=actor,
-            student=s,
+            student_id=state.student_id,
             kind="Invoice",
             amount=amount,
             policy=policy,
-            note=f"{fee.room} · NPR {price.amount} less {discount}%",
+            note=f"{fee.room} · NPR {price.amount} less {discount}%"[:150],
         ),
     )
+    if created:
+        InvoiceBasis.objects.create(
+            invoice=item,
+            fee=fee,
+            state=state,
+            period=month,
+            base=price.amount,
+            scholarship=scholarship,
+            sibling=sibling,
+            sibling_state=related,
+            scheduled=scheduled,
+        )
+    return item, created
 
 
 @transaction.atomic
-def bill(actor, day, scheduled=False):
+def invoice(actor, s, fee, month):
+    from .access import require
+    from .billing_history import roster
+
+    require(actor, "admin", "accountant")
+    guard()
+    month = digits(month.strip().upper())
+    first = period_start(month)
+    if month.startswith("BS ") != fee.bs:
+        raise ValueError("Use the calendar configured for this fee.")
+    if not in_schedule(fee, first):
+        raise ValueError("This month is outside the fee schedule.")
+    pupils, households = roster(cutoff(first, fee.bs))
+    return _charge(actor, fee, month, first, pupils.get(s.pk), households, False)
+
+
+@transaction.atomic
+def bill(actor, day, scheduled=False, calendar=None):
+    from .access import require
+    from .billing_history import roster
+
+    require(actor, "accountant")
     job = lock("billing")
     if scheduled and job.completed == day:
         return 0
     guard()
     count = 0
-    for fee in Fee.objects.filter(starts__isnull=False).select_related("room"):
+    rosters = {}
+    fees = Fee.objects.filter(starts__isnull=False).select_related("room")
+    if calendar is not None:
+        fees = fees.filter(bs=calendar)
+    for fee in fees:
         year, month, _ = month_parts(day, fee.bs)
-        sy, sm, _ = month_parts(fee.starts, fee.bs)
-        elapsed = (year - sy) * 12 + month - sm
         key = ("BS " if fee.bs else "") + f"{year:04}-{month:02}"
-        if (
-            elapsed < 0
-            or elapsed % fee.interval
-            or (fee.ends and period_start(key) > fee.ends)
-        ):
+        first = period_start(key)
+        if not in_schedule(fee, first):
             continue
-        for e in Enrollment.objects.filter(
-            current=True, room=fee.room, student__status="Active"
-        ).select_related("student"):
-            if fee.name.casefold() == "bus" and not e.student.bus_id:
+        if first not in rosters:
+            rosters[first] = roster(cutoff(first, fee.bs))
+        pupils, households = rosters[first]
+        for state in pupils.values():
+            if state.enrollment.room_id != fee.room_id:
                 continue
-            count += invoice(actor, e.student, fee, key)[1]
+            if fee.name.strip().casefold() == "bus" and not state.bus_id:
+                continue
+            count += _charge(actor, fee, key, first, state, households, True)[1]
     if scheduled:
         job.completed = day
         job.save()
@@ -262,11 +360,12 @@ def category(entry):
 def summarize(entries):
     totals = defaultdict(Decimal)
     net = Decimal(0)
-    for entry in entries.select_related("source"):
-        kind = category(entry)
-        totals[kind] += entry.amount
+    for kind, original, amount in entries.values_list("kind", "source__kind", "amount"):
+        if kind == "Reversal":
+            kind = original
+        totals[kind] += amount
         if kind in CASH:
-            net -= entry.amount
+            net -= amount
     return dict(totals), net
 
 

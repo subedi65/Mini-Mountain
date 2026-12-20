@@ -29,3 +29,7 @@ The migration retained 11,420 original school records across the original column
 
 ## Phase 4 • infrastructure checkpoint
 Approved Phase 3 synchronized and verified on public main. A disposable PostgreSQL 16.2 private-socket rehearsal compared 43 tables, 1,000 pupils, 2,910 entries, NPR 1,540,000 signed and NPR 4,603,000 on each side of the ledger before and after restore. Fixed PostgreSQL test sequence isolation. Passed 56 PostgreSQL tests and 57 SQLite tests including Chrome. Added shared request counters, absolute session expiry, recovery restrictions, private archive automation, error pages and a local Compose profile. Docker engine unavailable. HSTS remains a deployment gate. See DEPLOYMENT.md.
+
+## Phase 4 • finance and academic checkpoint
+
+Migration 0021 retained all 14,462 original school rows and the 26 existing SQLite triggers. Six new triggers protect the dated roster, invoice evidence and allocation history. The opening journal reconciled to 1,073 reconstructed allocation movements and NPR 4,603,000.00 per side. Existing eligibility starts at adoption. Earlier facts need explicit dated evidence. Added independent decision checks, dated AD/BS billing, receipt history, annual readiness and progression validation. SQLite passed 63 integration tests and 65 with Chrome and concurrent clients. The race now includes two incompatible refunds against one payment. The PostgreSQL drill compared all 46 transferred tables.

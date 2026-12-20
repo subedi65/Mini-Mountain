@@ -3,6 +3,7 @@
 <h1>{% if item.kind == "Payment" %}{% label "Payment receipt" %}{% else %}{{ item.kind }}{% endif %} #{{ item.pk }}</h1>
 <div class="row"><strong>{{ item.reference }}</strong>{{ item.created }} NPT</div>
 <h2>{{ s }}</h2><table><tr><th>Description</th><th>Amount (NPR)</th></tr><tr><td>{% label item.kind %} · {{ item.note }} {% if item.source %} / {{ item.source.reference }}{% endif %}</td><td><strong>{{ item.amount|floatformat:2|cut:"-" }}</strong></td></tr></table>
+{% include "allocation.html" %}
 <p>Recorded by {{ item.actor }}</p>{% for a in item.adjustments.all %}<p>{{ a.kind }} · {{ a.reference }} · NPR {{ a.amount }}</p>{% endfor %}
 <br><p>________________________<br>Authorized signature</p></article>
 <a class="btn hide" href="?download=1">{% label "Download HTML" %}</a> <button onclick="print()">Print {{ item.kind }}</button> <a href="/desk/{{ s.pk }}/">{% label "Back to student" %}</a>{% endblock %}

@@ -82,3 +82,28 @@ class Registry(TestCase):
         for invalid in ["BS 9999-12-40", "BS 2083-02-99", "bad", "BS 2083-00-01"]:
             with self.assertRaises(ValidationError):
                 field.clean(invalid)
+
+    def test_progression_retains_prior_session(self):
+        from .models import Room, BillingState
+
+        new = Room.objects.create(name="2 A", session="2084")
+        current = Enrollment.objects.get(student_id=1, current=True)
+        self.client.post("/desk/1/", dict(action="Promote", room=new.pk, roll=1))
+        current.refresh_from_db()
+        self.assertFalse(current.current)
+        self.assertEqual(current.result_set.count(), 1)
+        self.assertEqual(
+            BillingState.objects.filter(student_id=1).last().enrollment.room, new
+        )
+        self.client.post("/desk/1/", dict(action="Promote", room=2, roll=98))
+        self.assertEqual(Enrollment.objects.filter(student_id=1).count(), 2)
+        self.client.post("/desk/1/", dict(action="Update", status="Graduated"))
+        target = Room.objects.create(name="3 A", session="2085")
+        self.client.post("/desk/1/", dict(action="Promote", room=target.pk, roll=1))
+        self.assertFalse(Enrollment.objects.filter(room=target).exists())
+        self.assertContains(self.client.get("/history/1/"), "First Terminal")
+
+    def test_empty_or_oversize_id_import(self):
+        for row in ("", "Pupil,parent,999999999999999999999,10"):
+            self.assertEqual(self.upload(row).status_code, 200)
+        self.assertEqual(Student.objects.count(), 1000)

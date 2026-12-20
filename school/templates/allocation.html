@@ -1,0 +1,13 @@
+{% load labels %}
+{% if item.invoicebasis %}
+<p>{{ item.invoicebasis.period }} · {{ item.invoicebasis.base|npr }} · {% label "Scholarship" %} {{ item.invoicebasis.scholarship }}% · {% label "Sibling" %} {{ item.invoicebasis.sibling }}%</p>
+{% endif %}
+{% if movements %}
+<h2>{% label "Allocation history" %}</h2>
+<table><thead><tr><th>{% label "Reference" %}</th><th>{% label "Applied to" %}</th><th>{% label "Change" %}</th></tr></thead>
+<tbody>{% for movement in movements %}
+<tr><td>{{ movement.event.reference }}<small>{{ movement.event.created|date:"Y-m-d" }}{% if movement.reconstructed %} · {% label "Reconstructed" %}{% endif %}</small></td><td>{{ movement.credit.reference }} → {{ movement.charge.reference }}</td><td>{{ movement.amount|npr }}</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
+{% if account_row.advance != None %}<p>{% label "Available advance" %} · {{ account_row.advance|npr }}</p>{% endif %}
+{% if account_row.remaining != None %}<p>{% label "Remaining" %} · {{ account_row.remaining|npr }}</p>{% endif %}

@@ -1,7 +1,14 @@
 from django.contrib import admin
 from .models import *
 
-admin.site.register([Branding, GuardianLink, Bus, Room])
+admin.site.register([Branding, Bus, Room])
+
+
+@admin.register(GuardianLink)
+class FamilyAdmin(admin.ModelAdmin):
+    def get_readonly_fields(self, request, obj=None):
+        return ("student",) if obj else ()
+
 
 from django.shortcuts import redirect
 
@@ -83,7 +90,7 @@ class FeeAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
         return (
             ("room", "name", "amount", "aid", "bs")
-            if obj and obj.rate_set.exists()
+            if obj and (obj.rate_set.exists() or obj.invoicebasis_set.exists())
             else (("room", "name", "amount", "aid") if obj else ())
         )
 

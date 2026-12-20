@@ -5,7 +5,7 @@ from .models import Student, User
 
 
 def require(user, *roles):
-    if not user.groups.filter(name__in=roles).exists():
+    if not user.is_active or not user.groups.filter(name__in=roles).exists():
         raise PermissionDenied
 
 

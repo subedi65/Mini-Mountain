@@ -10,7 +10,7 @@ from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction, IntegrityError
-from django.db.models import Sum, Count, Q
+from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
@@ -35,7 +35,7 @@ class Login(LoginView):
 
 
 def limited(request, key):
-    return throttle(request,key,20)
+    return throttle(request, key, 20)
 
 
 class Apply(forms.ModelForm):
@@ -160,6 +160,21 @@ def desk(request, pk=None, receipt=None):
                 pk=receipt,
                 kind__in=["Payment", "Invoice", *HELD, "Refund"],
             )
+            from .ledger import settle
+
+            movements = (
+                Allocation.objects.filter(
+                    Q(credit=item) | Q(charge=item) | Q(event=item),
+                    event__student=s,
+                    charge__student=s,
+                    credit__student=s,
+                )
+                .select_related("event", "credit", "charge")
+                .order_by("pk")
+            )
+            account_row = next(
+                row for row in settle(s.entry_set.order_by("pk")) if row.pk == item.pk
+            )
             if request.GET.get("download"):
                 response = render(request, "receipt_download.html", locals())
                 response["Content-Disposition"] = (
@@ -242,7 +257,11 @@ def desk(request, pk=None, receipt=None):
         if admin or cash:
             add(
                 "Invoice",
-                fee=choice(e.room.fee_set.all()),
+                fee=choice(
+                    Fee.objects.filter(room__enrollment__student=s).select_related(
+                        "room"
+                    )
+                ),
                 month=forms.RegexField(
                     r"^(BS )?\d{4}-\d{2}$", label="Month (YYYY-MM or BS YYYY-MM)"
                 ),
@@ -318,7 +337,7 @@ def desk(request, pk=None, receipt=None):
                 name=short(),
                 body=forms.CharField(widget=forms.Textarea, max_length=2000),
             )
-        if roles:
+        if roles & {"admin", "founder", "principal", "accountant", "teacher"}:
             add("Leave", date=day(), reason=short())
             leaves = Leave.objects.filter(applicant=user)
         if admin:
@@ -363,11 +382,11 @@ def desk(request, pk=None, receipt=None):
             totals, net = summarize(ledger)
             income = -totals.get("Payment", 0) - totals.get("Refund", 0)
             expenses = totals.get("Expense", 0) + totals.get("Salary", 0)
-            daily = (
-                ledger.filter(created__date=today)
-                .values("kind")
-                .annotate(net=Sum("amount"))
-            )
+            daily_totals, _ = summarize(ledger.filter(created__date=today))
+            daily = [
+                dict(kind=kind, net=amount)
+                for kind, amount in sorted(daily_totals.items())
+            ]
             due = balances()
             outstanding = sum(due.values())
             if founder or cash:
@@ -470,8 +489,29 @@ def desk(request, pk=None, receipt=None):
                         Enrollment.objects.create(student=s, **d)
                         target = f"/desk/{s.pk}/"
                     elif action == "Promote":
+                        current = Student.objects.select_for_update().get(pk=s.pk)
+                        if (
+                            current.status != "Active"
+                            or not history.filter(current=True, pk=e.pk).exists()
+                        ):
+                            raise ValueError(
+                                "Only a current, active enrollment can progress."
+                            )
+                        destination = d["room"]
+                        if (
+                            destination.session.isdecimal()
+                            and e.room.session.isdecimal()
+                            and int(destination.session) < int(e.room.session)
+                        ):
+                            raise ValueError("Choose the current or a later session.")
+                        if history.filter(room=destination).exists():
+                            raise ValueError("Choose a new class.")
                         history.filter(current=True).update(current=False)
-                        Enrollment.objects.create(student=s, **d)
+                        Enrollment.objects.create(student=current, **d)
+                        Audit.objects.create(
+                            actor=user,
+                            action=f"Student {s.pk} · room {e.room_id} to {destination.pk}",
+                        )
                     elif action == "Update":
                         from .operations import assign
 

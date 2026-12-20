@@ -2,6 +2,7 @@ from django.test import TestCase, LiveServerTestCase, override_settings
 from django.core.management import call_command
 from django.core.cache import cache
 from decimal import Decimal
+from django.utils import timezone
 from mountain.settings import local_key
 from .models import *
 
@@ -32,7 +33,14 @@ class Workflow(TestCase):
         s = Student.objects.last()
         path = f"/desk/{s.pk}/"
         for _ in range(2):
-            self.client.post(path, dict(action="Invoice", fee=1, month="2026-10"))
+            self.client.post(
+                path,
+                dict(
+                    action="Invoice",
+                    fee=1,
+                    month=timezone.localdate().strftime("%Y-%m"),
+                ),
+            )
         self.login("accountant")
         for _ in range(2):
             self.client.post(

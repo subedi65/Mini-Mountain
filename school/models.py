@@ -140,7 +140,7 @@ class Fee(Named):
         ]
 
     def __str__(self):
-        return f"{self.name} · NPR {self.amount}"
+        return f"{self.room} · {self.name} · NPR {self.amount}"
 
 
 class Close(m.Model):
@@ -201,6 +201,9 @@ class Entry(m.Model):
         kwargs["force_insert"] = True
         super().save(*args, **kwargs)
         pair(self)
+        from .billing_history import allocate
+
+        allocate(self)
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Post a reversal instead.")
@@ -486,7 +489,17 @@ class StaffProfile(m.Model):
     joined = m.DateField(blank=True, null=True)
 
 
-from .ledger import Account, Rate, Voucher, Request, PeriodEvent, Mutex
+from .ledger import (
+    Account,
+    Rate,
+    Voucher,
+    Request,
+    PeriodEvent,
+    Mutex,
+    Allocation,
+    BillingState,
+    InvoiceBasis,
+)
 from .academic_models import ReviewLog, Rubric, Preparation, ClassSlot
 
 

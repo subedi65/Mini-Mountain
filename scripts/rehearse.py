@@ -140,6 +140,7 @@ def run(root, args):
             if name == "copydb":
                 command(*manage, "migrate", "--noinput", "-v", "0")
                 command(*manage, "loaddata", fixture)
+                command(*manage, "check_journal")
                 archive = Path(
                     command(
                         *manage, "archive_database", stdout=subprocess.PIPE, text=True

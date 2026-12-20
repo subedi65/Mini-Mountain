@@ -13,13 +13,21 @@ class Finance(TestCase):
     def setUpTestData(cls):
         from .testing import seed_fixture
 
-        seed_fixture()
+        from unittest.mock import patch
+
+        with patch(
+            "school.billing_history.timezone.localdate", return_value=date(2026, 4, 1)
+        ):
+            seed_fixture()
         cls.actor = User.objects.get(username="accountant")
         cls.s = Student.objects.create(
             name="Test", guardian=User.objects.get(username="parent")
         )
         cls.f = Fee.objects.get(pk=1)
-        Enrollment.objects.create(student=cls.s, room=cls.f.room, roll=98)
+        with patch(
+            "school.billing_history.timezone.localdate", return_value=date(2026, 4, 1)
+        ):
+            Enrollment.objects.create(student=cls.s, room=cls.f.room, roll=98)
 
     def put(self, kind, amount, ref, source=None):
         from .finance import review, Request
@@ -49,12 +57,14 @@ class Finance(TestCase):
     def test_aid_rounding_and_duplicate(self):
         self.s.scholarship = 15
         self.s.sibling = 10
+        self.s.save()
         self.f.aid = True
         self.f.amount = D("100.02")
         item, created = invoice(self.actor, self.s, self.f, "2027-01")
         self.assertEqual(item.amount, D("75.02"))
         self.assertFalse(invoice(self.actor, self.s, self.f, "2027-01")[1])
         self.s.guardian = User.objects.create(username="solo")
+        self.s.save()
         self.assertEqual(
             invoice(self.actor, self.s, self.f, "2027-02")[0].amount, D("85.02")
         )
@@ -184,6 +194,7 @@ class Finance(TestCase):
 
     def test_full_aid(self):
         self.s.scholarship = 100
+        self.s.save()
         self.f.aid = True
         self.assertEqual(invoice(self.actor, self.s, self.f, "2027-05")[0].amount, 0)
 
@@ -323,3 +334,139 @@ class Finance(TestCase):
         self.client.force_login(User.objects.get(username="founder"))
         self.client.post("/books/", dict(task=task.pk, decision="Approve", reason="ok"))
         self.assertEqual(self.s.balance(), -90)
+
+    def test_history_before_and_after_transfer(self):
+        from .models import BillingState
+        from unittest.mock import patch
+
+        self.f.aid = True
+        self.f.starts = date(2026, 4, 1)
+        self.f.save()
+        with patch(
+            "school.billing_history.timezone.localdate", return_value=date(2026, 5, 2)
+        ):
+            self.s.scholarship = 20
+            self.s.sibling = 5
+            self.s.save()
+        with patch(
+            "school.billing_history.timezone.localdate", return_value=date(2026, 8, 1)
+        ):
+            self.s.status = "Transferred"
+            self.s.save()
+        with self.assertRaises(ValueError):
+            invoice(self.actor, self.s, self.f, "2026-03")
+        bill(self.actor, date(2026, 5, 1))
+        item = self.s.entry_set.get()
+        self.assertEqual(item.amount, 1125)
+        self.assertEqual(item.invoicebasis.sibling, 5)
+        self.assertIsNotNone(item.invoicebasis.sibling_state)
+        self.assertTrue(item.invoicebasis.scheduled)
+        self.assertEqual(item.invoicebasis.state.effective, date(2026, 5, 2))
+        self.assertEqual(invoice(self.actor, self.s, self.f, "2026-04")[0].amount, 1500)
+        with self.assertRaises(ValueError):
+            invoice(self.actor, self.s, self.f, "2026-09")
+        self.assertEqual(BillingState.objects.filter(student=self.s).count(), 3)
+
+    def test_old_bus_evidence_and_optional_fees(self):
+        from io import StringIO
+        from django.core.management.base import CommandError
+
+        bus = Fee.objects.get(room=self.f.room, name="Bus")
+        with self.assertRaises(ValueError):
+            invoice(self.actor, self.s, bus, "2025-01")
+        args = [
+            "--enrollment",
+            str(self.s.enrollment_set.get().pk),
+            "--effective",
+            "2025-01-01",
+            "--status",
+            "active",
+            "--guardian",
+            str(self.s.guardian_id),
+            "--bus",
+            "1",
+            "--scholarship",
+            "0",
+            "--sibling",
+            "0",
+            "--reason",
+            "demo roster",
+        ]
+        with self.assertRaises(CommandError):
+            call_command(
+                "record_eligibility", "--actor", "parent", *args, stdout=StringIO()
+            )
+        call_command("record_eligibility", "--actor", "admin", *args, stdout=StringIO())
+        self.assertEqual(bill(self.actor, date(2025, 1, 1)), 0)
+        item, _ = invoice(self.actor, self.s, bus, "2025-01")
+        self.assertEqual(item.invoicebasis.state.bus_id, 1)
+        with self.assertRaises(ValueError):
+            invoice(self.actor, self.s, bus, "2026-05")
+
+    def test_allocation_deltas_and_print(self):
+        from .models import Allocation
+
+        # SQLite SUM on NUMERIC values can accumulate binary floating point drift.
+        def total(rows):
+            return sum(rows.values_list("amount", flat=True), D(0))
+
+        payment = self.put("Payment", "1700.10", "Advance")
+        self.assertFalse(payment.uses.exists())
+        a = invoice(self.actor, self.s, self.f, "2027-01")[0]
+        b = invoice(self.actor, self.s, self.f, "2027-02")[0]
+        self.assertEqual(
+            list(payment.uses.order_by("pk").values_list("amount", flat=True)),
+            [D(1500), D("200.10")],
+        )
+        self.put("Refund", "250.20", "Return", payment)
+        self.assertEqual(total(payment.uses), D("1449.90"))
+        self.put("Reversal", "1500", "void", a)
+        self.assertEqual(total(a.settlements), 0)
+        self.assertEqual(total(b.settlements), D("1449.90"))
+        self.client.force_login(self.s.guardian)
+        for suffix in ("", "?download=1"):
+            page = self.client.get(f"/desk/{self.s.pk}/receipt/{payment.pk}/" + suffix)
+            self.assertContains(page, "Allocation history")
+            self.assertContains(page, "RETURN")
+            self.assertContains(page, b.reference)
+        self.assertTrue(Allocation.objects.filter(reconstructed=True).exists())
+
+    def test_service_boundary_and_atomic_allocation(self):
+        from django.core.exceptions import PermissionDenied
+        from unittest.mock import patch
+
+        payment = self.put("Payment", "10", "pay")
+        task = post(self.actor, self.s, "Refund", D(10), "back", "review", payment)
+        with self.assertRaises(PermissionDenied):
+            post(
+                self.actor,
+                self.s,
+                "Refund",
+                D(10),
+                "back",
+                "review",
+                payment,
+                approval=task,
+            )
+        with self.assertRaises(PermissionDenied):
+            post(self.s.guardian, self.s, "Payment", D("1"), "bad", "bad")
+        with self.assertRaises(ValueError):
+            self.put("Payment", "1.001", "precision")
+        with (
+            patch("school.billing_history.allocate", side_effect=ValueError("failure")),
+            self.assertRaises(ValueError),
+        ):
+            self.put("Payment", "5", "roll back")
+        self.assertEqual(self.s.entry_set.count(), 1)
+
+    def test_new_guards(self):
+        from django.db import connection, DatabaseError
+
+        invoice(self.actor, self.s, self.f, "2027-01")
+        for table in ("invoicebasis", "allocation", "billingstate"):
+            with (
+                self.assertRaises(DatabaseError),
+                transaction.atomic(),
+                connection.cursor() as cursor,
+            ):
+                cursor.execute(f"DELETE FROM school_{table}")

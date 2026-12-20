@@ -32,7 +32,11 @@ def import_rows(source):
                 or not 1 <= int(row["roll"]) <= 32767
             ):
                 raise ValueError()
-            parent = User.objects.get(username=row["guardian"], groups__name="parent")
+            if not 0 < int(row["room_id"]) < 2**63:
+                raise ValueError()
+            parent = User.objects.get(
+                username=row["guardian"], groups__name="parent", is_active=True
+            )
             room = Room.objects.get(pk=int(row["room_id"]))
             student = Student.objects.create(name=name, guardian=parent)
             Enrollment.objects.create(student=student, room=room, roll=row["roll"])
@@ -47,4 +51,6 @@ def import_rows(source):
         ):
             raise CommandError(f"Invalid or duplicate row {i}. Import rolled back.")
         count += 1
+    if not count:
+        raise CommandError("Include at least one pupil.")
     return count
