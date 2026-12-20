@@ -339,6 +339,7 @@ class Result(m.Model):
     approved = link(User, null=True, blank=True)
 
     class Meta:
+        indexes = [m.Index(fields=["exam", "stage"])]
         unique_together = [("enrollment", "exam")]
 
 
@@ -358,6 +359,7 @@ class Attendance(m.Model):
     present = m.BooleanField(default=True)
 
     class Meta:
+        indexes = [m.Index(fields=["date", "enrollment"])]
         unique_together = [("enrollment", "date")]
 
 

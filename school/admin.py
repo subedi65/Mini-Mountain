@@ -84,7 +84,7 @@ class FeeAdmin(admin.ModelAdmin):
         return (
             ("room", "name", "amount", "aid", "bs")
             if obj and obj.rate_set.exists()
-            else (("room", "name") if obj else ())
+            else (("room", "name", "amount", "aid") if obj else ())
         )
 
 

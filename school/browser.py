@@ -5,6 +5,9 @@ from mountain.settings import local_key
 
 
 class Browser(StaticLiveServerTestCase):
+    # The deterministic fixture uses documented student, class and exam IDs.
+    reset_sequences = True
+
     def test_portal(self):
         call_command("seed")
         call_command("pilot_demo")

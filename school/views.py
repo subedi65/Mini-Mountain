@@ -199,6 +199,11 @@ def desk(request, pk=None, receipt=None):
         subjects = Subject.objects.filter(room=e.room)
         if not academic:
             subjects = subjects.filter(pk__in=assigned)
+        class_slots = (
+            ClassSlot.objects.filter(subject__in=subjects)
+            .select_related("subject")
+            .order_by("date", "start")
+        )
         lessons = Lesson.objects.filter(subject__in=subjects).order_by("-date")
         schedule = Exam.objects.filter(subject__in=subjects).order_by("date")
         if family or assigned.filter(room=e.room).exists():
@@ -414,12 +419,7 @@ def desk(request, pk=None, receipt=None):
             writer = csv.writer(response)
             writer.writerow(["ID", "Name", "Status", "Room ID", "Roll", "Guardian"])
 
-            def safe(value):
-                return (
-                    "'" + value
-                    if value.lstrip().startswith(("=", "+", "-", "@"))
-                    else value
-                )
+            from .exports import safe
 
             for pupil in students.select_related("guardian").prefetch_related(
                 "enrollment_set"

@@ -18,3 +18,5 @@ Academic and staff checkpoint — 34 tests passed, including staged publication,
 Access checkpoint — 38 tests passed. Individual credential issuance, session invalidation, temporary password change, reset and optional authenticator checks added. PostgreSQL and Docker unavailable.
 
 Operations checkpoint — 44 integration tests passed and Chrome passed separately at 390, 768 and 1280 px. Added CMS publication, contact inbox, two-child demo, transport runs, loan circulation, stock movements and dashboard summaries.
+
+Reliability checkpoint — migrations 0018–0019, database posting guards and file-backed contention checks are verified. All 55 tests passed together after isolating test sequence counters. Verified 2,910 matching journal pairs, equal totals of NPR 4,603,000.00 and an isolated restore.

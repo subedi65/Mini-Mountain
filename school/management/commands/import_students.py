@@ -26,7 +26,7 @@ def import_rows(source):
             if (
                 None in row
                 or not name
-                or name[0] in "=+-@\t"
+                or name[0] in "=+-@＝＋－＠\t"
                 or not name.isprintable()
                 or len(name) > 100
                 or not 1 <= int(row["roll"]) <= 32767

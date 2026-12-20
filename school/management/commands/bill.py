@@ -1,4 +1,4 @@
-from datetime import date
+from school.locale import period_start
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from school.finance import bill
@@ -10,9 +10,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--scheduled", action="store_true")
-        parser.add_argument(
-            "--month", type=lambda value: date.fromisoformat(value + "-01")
-        )
+        parser.add_argument("--month", type=period_start)
 
     def handle(self, month, **options):
         actor = User.objects.get(username="accountant", groups__name="accountant")

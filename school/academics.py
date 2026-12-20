@@ -88,6 +88,38 @@ def academics(request, pk=None):
         r.enrollment_id: r
         for r in Result.objects.filter(exam=exam).select_related("exam")
     }
+    from django.db.models import Count, Avg, Max, Min, F, Q
+
+    trends = (
+        Exam.objects.filter(subject=exam.subject)
+        .annotate(
+            n=Count(
+                "result",
+                filter=Q(result__approved__isnull=False, result__development=""),
+            ),
+            low=Min(
+                "result__marks",
+                filter=Q(result__approved__isnull=False, result__development=""),
+            ),
+            high=Max(
+                "result__marks",
+                filter=Q(result__approved__isnull=False, result__development=""),
+            ),
+            mean=Avg(
+                "result__marks",
+                filter=Q(result__approved__isnull=False, result__development=""),
+            ),
+            passed=Count(
+                "result",
+                filter=Q(
+                    result__approved__isnull=False,
+                    result__development="",
+                    result__marks__gte=F("passing"),
+                ),
+            ),
+        )
+        .order_by("date")
+    )
     due = balances() if office else {}
     rows = []
     new = []

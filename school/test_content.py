@@ -52,3 +52,43 @@ class Content(TestCase):
         self.assertEqual(self.client.get("/history/2/").status_code, 404)
         self.client.force_login(User.objects.get(username="student"))
         self.assertEqual(self.client.get("/desk/21/").status_code, 404)
+
+    def test_inbox_and_editor(self):
+        self.client.force_login(User.objects.get(username="admin"))
+        response = self.client.post(
+            "/manage/school/page/add/",
+            {
+                "kind": "Gallery",
+                "album": "Demo",
+                "body": "Photo",
+                "name": "Gallery item",
+                "alt": "Demo picture",
+                "upload": SimpleUploadedFile("demo.jpg", b"<svg/>"),
+            },
+        )
+        self.assertContains(response, "Upload a valid JPEG or PNG.")
+        self.assertFalse(Page.objects.filter(name="Gallery item").exists())
+        response = self.client.post(
+            "/manage/school/page/add/",
+            {
+                "kind": "Notice",
+                "name": "Test news",
+                "body": "Details",
+                "published": "on",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertContains(self.client.get("/"), "Test news")
+        self.client.post(
+            "/page/14/",
+            dict(name="Demo", inquiry="Question", email="test@example.invalid"),
+        )
+        applicant = Application.objects.last()
+        response = self.client.post(
+            f"/manage/school/application/{applicant.pk}/change/",
+            dict(status="Responded", response="Demo response"),
+        )
+        self.assertEqual(response.status_code, 302)
+        from django.core import mail
+
+        self.assertEqual(len(mail.outbox), 1)

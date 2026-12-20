@@ -42,7 +42,11 @@ class Rate(Frozen):
         if self.effective and self.fee_id:
             from .locale import month_parts
 
-            if month_parts(self.effective, self.fee.bs)[2] != 1:
+            try:
+                number = month_parts(self.effective, self.fee.bs)[2]
+            except ValueError as exc:
+                raise ValidationError(str(exc))
+            if number != 1:
                 raise ValidationError("Choose a month boundary.")
 
     def __str__(self):

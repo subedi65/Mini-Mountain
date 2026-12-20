@@ -192,3 +192,11 @@ LOGGING = {
         for k in ("django.request", "django.server", "django.security")
     },
 }
+
+if DEMO and os.getenv("MM_DISK_TESTS") == "1":
+    import tempfile
+    import uuid
+
+    DATABASES["default"]["TEST"] = {
+        "NAME": str(Path(tempfile.gettempdir()) / f"mm-test-{uuid.uuid4()}.sqlite3")
+    }

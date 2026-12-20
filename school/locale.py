@@ -36,6 +36,8 @@ class SchoolDate(forms.DateField):
         )
 
     def to_python(self, value):
+        if isinstance(value, str):
+            value = digits(value)
         if isinstance(value, str) and value.strip().upper().startswith("BS "):
             try:
                 parts = value.strip()[3:].split("-")
@@ -52,7 +54,10 @@ def digits(value):
 
 
 def month_parts(day, bs):
-    value = nepali_datetime.date.from_datetime_date(day) if bs else day
+    try:
+        value = nepali_datetime.date.from_datetime_date(day) if bs else day
+    except (OverflowError, IndexError, KeyError, ValueError):
+        raise ValueError("Date outside the supported BS range.")
     return value.year, value.month, value.day
 
 

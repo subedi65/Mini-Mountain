@@ -67,6 +67,20 @@ def review(actor, pk, decision, reason):
 CASH = ("Payment", "Refund", "Expense", "Salary", *HELD)
 
 
+def has_sibling(s):
+    from django.db.models import Q
+
+    guardians = [s.guardian_id, *s.guardianlink_set.values_list("parent_id", flat=True)]
+    return (
+        Student.objects.filter(
+            Q(guardian_id__in=guardians) | Q(guardianlink__parent_id__in=guardians),
+            status="Active",
+        )
+        .exclude(pk=s.pk)
+        .exists()
+    )
+
+
 def normalize(ref):
     ref = ref.strip().upper()
     if ref.startswith(("I-", "REV-")):
@@ -173,6 +187,7 @@ def post(
 @transaction.atomic
 def invoice(actor, s, fee, month):
     month = digits(month.strip().upper())
+    lock("journal")
     first = period_start(month)
     if month.startswith("BS ") != fee.bs:
         raise ValueError("Use the calendar configured for this fee.")
@@ -189,10 +204,7 @@ def invoice(actor, s, fee, month):
     discount = 0
     if price.aid:
         discount = s.scholarship
-        if (
-            s.sibling
-            and s.guardian.children.filter(status="Active").exclude(pk=s.pk).exists()
-        ):
+        if s.sibling and has_sibling(s):
             discount += s.sibling
     amount = (Decimal(price.amount) * (100 - discount) / 100).quantize(
         Decimal(".01"), rounding=ROUND_HALF_UP
@@ -310,7 +322,7 @@ def statement(request):
                 form.add_error(None, "Already closed.")
             except ValueError as exc:
                 form.add_error(None, str(exc))
-    period = request.GET.get("period", today.strftime("%Y-%m"))
+    period = digits(request.GET.get("period", today.strftime("%Y-%m")))
     if not re.fullmatch(r"20[0-9]{2}(-(0[1-9]|1[0-2]))?", period):
         from django.http import HttpResponseBadRequest
 

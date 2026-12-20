@@ -242,3 +242,82 @@ class Finance(TestCase):
             self.put("Payment", "10", "late")
         self.client.post("/books/", dict(decision="Reopen", reason="authorized"))
         self.put("Payment", "10", "late")
+
+    def test_database_guards(self):
+        from django.db import connection, DatabaseError
+
+        for op in [
+            "UPDATE school_entry SET amount=1 WHERE id=1",
+            "DELETE FROM school_voucher WHERE entry_id=1",
+            "DELETE FROM school_entry WHERE id=1",
+        ]:
+            with (
+                self.assertRaises(DatabaseError),
+                transaction.atomic(),
+                connection.cursor() as cursor,
+            ):
+                cursor.execute(op)
+
+    def test_changed_balance_rechecked_and_declined(self):
+        from .finance import review
+        from .models import Request
+
+        founder = User.objects.get(username="founder")
+        original = self.put("Payment", "300", "in")
+        first = post(self.actor, self.s, "Refund", D(200), "r1", "review", original)
+        second = post(self.actor, self.s, "Refund", D(200), "r2", "review", original)
+        review(founder, first.pk, "Approve", "confirmed")
+        with self.assertRaises(ValueError):
+            review(founder, second.pk, "Approve", "confirmed")
+        review(founder, second.pk, "Reject", "overpayment")
+        self.assertFalse(Entry.objects.filter(reference="R2").exists())
+        self.assertEqual(Request.objects.get(pk=second.pk).decision, "Reject")
+
+    def test_posting_rolls_back_with_pair(self):
+        from unittest.mock import patch
+
+        with (
+            patch("school.chart.pair", side_effect=ValueError("mapping failure")),
+            self.assertRaises(ValueError),
+        ):
+            self.put("Payment", "54", "atomic")
+        self.assertFalse(Entry.objects.filter(reference="ATOMIC").exists())
+
+    def test_portal_review_and_targets(self):
+        from .models import Request
+
+        self.client.force_login(self.actor)
+        path = f"/desk/{self.s.pk}/"
+        self.client.post(
+            path,
+            dict(
+                action="Record",
+                kind="Payment",
+                reference="foreign",
+                targets=[1],
+                amount=90,
+                note="check",
+            ),
+        )
+        self.assertFalse(self.s.entry_set.exists())
+        self.client.post(
+            path,
+            dict(
+                action="Record",
+                kind="Discount",
+                reference="aid2",
+                amount=90,
+                note="check",
+            ),
+        )
+        task = Request.objects.get()
+        self.assertFalse(self.s.entry_set.exists())
+        self.assertEqual(
+            self.client.post(
+                "/books/", dict(task=task.pk, decision="Approve", reason="ok")
+            ).status_code,
+            403,
+        )
+        self.client.force_login(User.objects.get(username="founder"))
+        self.client.post("/books/", dict(task=task.pk, decision="Approve", reason="ok"))
+        self.assertEqual(self.s.balance(), -90)

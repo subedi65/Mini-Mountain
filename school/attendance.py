@@ -163,6 +163,22 @@ def personnel(request):
     attendance = StaffDay.objects.filter(staff__in=staff, **filters).select_related(
         "staff"
     )
+    from .models import ClassSlot
+    from datetime import datetime
+
+    minutes = Counter()
+    for slot in ClassSlot.objects.filter(
+        subject__teacher__in=staff, **filters
+    ).select_related("subject"):
+        minutes[slot.subject.teacher_id] += int(
+            (
+                datetime.combine(slot.date, slot.end)
+                - datetime.combine(slot.date, slot.start)
+            ).total_seconds()
+            / 60
+        )
+    for teacher in staff:
+        teacher.hours = round(minutes[teacher.pk] / 60, 2)
     counts = Counter((row.staff_id, row.status) for row in attendance)
     rows = [
         (person, *[counts[person.pk, state] for state in STATES]) for person in staff
@@ -170,8 +186,16 @@ def personnel(request):
     if request.GET.get("export"):
         return export(
             "staff",
-            ["Staff", "Present", "Late", "Absent", "Leave", "Subjects"],
-            ((*r, r[0].subjects) for r in rows),
+            [
+                "Staff",
+                "Present",
+                "Late",
+                "Absent",
+                "Leave",
+                "Subjects",
+                "Scheduled hours",
+            ],
+            ((*r, r[0].subjects, r[0].hours) for r in rows),
         )
     pay = Pay(request.POST or None)
     pay.fields["staff"].queryset = StaffProfile.objects.filter(

@@ -76,3 +76,56 @@ class Security(TestCase):
         ]:
             self.assertIn(self.client.get(path).status_code, [403, 404])
         self.assertNotContains(self.client.get("/desk/?q=2&export=1"), "MM-2 ")
+
+    def test_access_creation(self):
+        self.client.force_login(User.objects.get(username="admin"))
+        self.client.post("/accounts/", dict(username="sample"))
+        created = User.objects.get(username="sample")
+        self.assertFalse(created.is_active)
+        self.assertFalse(created.has_usable_password())
+        self.client.post(
+            f"/accounts/{created.pk}/",
+            dict(
+                roles="student",
+                student=5,
+                active="on",
+                temporary=local_key("test-issued"),
+            ),
+        )
+        self.assertEqual(created.student.pk, 5)
+        self.assertTrue(
+            self.client.login(username="sample", password=local_key("test-issued"))
+        )
+        self.assertRedirects(self.client.get("/desk/5/"), "/password/")
+
+    def test_manipulated_explanation(self):
+        from .models import Attendance
+
+        self.client.force_login(User.objects.get(username="parent"))
+        other = (
+            Attendance.objects.filter(present=False)
+            .exclude(enrollment__student_id=1)
+            .first()
+        )
+        self.client.post(
+            "/desk/1/", dict(action="Absence", absence=other.pk, explanation="test")
+        )
+        other.refresh_from_db()
+        self.assertFalse(other.explanation)
+        for url in [
+            "/history/2/",
+            "/desk/2/receipt/3/?download=1",
+            "/desk/2/?export=1",
+        ]:
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_throttle(self):
+        from django.core.cache import cache
+
+        cache.set("auth127.0.0.1", 20, 60)
+        try:
+            self.assertEqual(
+                self.client.post("/login/", dict(username="teacher")).status_code, 429
+            )
+        finally:
+            cache.clear()

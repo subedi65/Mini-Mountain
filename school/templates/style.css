@@ -93,3 +93,17 @@ input,select,textarea{font-size:16px}
 .classbar{grid-template-columns:76px 1fr auto}
 }
 @media print{.shortcuts,.announcements,.skip,#toggle-nav{display:none}}
+@media (max-width:600px) {
+header{padding:12px 4%;gap:9px}
+header:has(form[action="/logout/"]) nav>a[href*="/page/"]{display:none}
+nav{justify-content:space-between;width:100%;gap:9px}
+.strip{padding:7px 4%;font-size:12px}
+.family h2{margin:4px 0}
+.family .grid{margin:12px 0;gap:8px}
+.family .grid a{padding:10px 12px}
+.shortcuts a{padding:12px}
+.hero svg{max-height:34%;right:-4%}
+}
+meter::-webkit-meter-optimum-value{background:#107c71}
+input:invalid:not(:focus):not(:placeholder-shown){box-shadow:none}
+.trend meter{min-width:0}

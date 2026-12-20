@@ -294,3 +294,249 @@ msgstr "वर्ष-महिना-दिन वा BS २०८३-०१-०
 msgid "Check the BS date."
 msgstr "वि.सं. मिति जाँच्नुहोस्।"
 
+msgid "Menu"
+msgstr "मेनु"
+
+msgid "School notices"
+msgstr "विद्यालयका सूचना"
+
+msgid "RequestLeave"
+msgstr "बिदा निवेदन"
+
+msgid "Absence"
+msgstr "अनुपस्थितिको कारण"
+
+msgid "Explanation"
+msgstr "स्पष्टीकरण"
+
+msgid "Late"
+msgstr "ढिलो"
+
+msgid "Library"
+msgstr "पुस्तकालय"
+
+msgid "Inventory"
+msgstr "जिन्सी"
+
+msgid "Transport"
+msgstr "यातायात"
+
+msgid "Staff & payroll"
+msgstr "कर्मचारी र तलब"
+
+msgid "Accounts"
+msgstr "प्रयोगकर्ता खाता"
+
+msgid "Change password"
+msgstr "पासवर्ड फेर्नुहोस्"
+
+msgid "Authenticator"
+msgstr "प्रमाणीकरण"
+
+msgid "Class register"
+msgstr "कक्षा हाजिरी"
+
+msgid "Ledger & approvals"
+msgstr "खाताबही र स्वीकृति"
+
+msgid "Student profile"
+msgstr "विद्यार्थी परिचय"
+
+msgid "Annual progress"
+msgstr "वार्षिक प्रगति"
+
+msgid "Exam schedule"
+msgstr "परीक्षा तालिका"
+
+msgid "Admit card"
+msgstr "प्रवेशपत्र"
+
+msgid "Homework"
+msgstr "गृहकार्य"
+
+msgid "Material"
+msgstr "सिकाइ सामग्री"
+
+msgid "Routine"
+msgstr "समय तालिका"
+
+msgid "My classes"
+msgstr "मेरा कक्षा"
+
+msgid "My subjects"
+msgstr "मेरा विषय"
+
+msgid "Published"
+msgstr "प्रकाशित"
+
+msgid "Submitted"
+msgstr "पेस गरिएको"
+
+msgid "Awaiting review"
+msgstr "समीक्षाको प्रतीक्षा"
+
+msgid "Pending decisions"
+msgstr "निर्णयको प्रतीक्षा"
+
+msgid "Payments today"
+msgstr "आजको भुक्तानी"
+
+msgid "Active classes"
+msgstr "सक्रिय कक्षा"
+
+msgid "Today’s attendance"
+msgstr "आजको हाजिरी"
+
+msgid "Stop"
+msgstr "बस बिसौनी"
+
+msgid "Run"
+msgstr "खेप"
+
+msgid "Bus"
+msgstr "बस"
+
+msgid "Payment receipt"
+msgstr "भुक्तानी रसिद"
+
+msgid "Deposit received"
+msgstr "धरौटी प्राप्त"
+
+msgid "Deposit return"
+msgstr "धरौटी फिर्ता"
+
+msgid "Credit"
+msgstr "जम्मा"
+
+msgid "Debit"
+msgstr "डेबिट"
+
+msgid "Salary"
+msgstr "तलब"
+
+msgid "Body"
+msgstr "विवरण"
+
+msgid "Development"
+msgstr "विकास"
+
+msgid "Numeric"
+msgstr "अङ्क"
+
+msgid "Developing"
+msgstr "विकास हुँदै"
+
+msgid "Independent"
+msgstr "स्वतन्त्र"
+
+msgid "Emerging"
+msgstr "सुरुआती"
+
+msgid "Inquiry"
+msgstr "जिज्ञासा"
+
+msgid "Email"
+msgstr "इमेल"
+
+msgid "Next"
+msgstr "अर्को"
+
+msgid "Previous"
+msgstr "अघिल्लो"
+
+msgid "Approval"
+msgstr "स्वीकृति"
+
+msgid "Review"
+msgstr "समीक्षा"
+
+msgid "Request leave"
+msgstr "बिदा निवेदन"
+
+msgid "Download published history"
+msgstr "प्रकाशित नतिजा डाउनलोड"
+
+msgid "Send demo enquiry"
+msgstr "नमुना जिज्ञासा पठाउनुहोस्"
+
+msgid "Download HTML"
+msgstr "एचटीएमएल डाउनलोड"
+
+msgid "Print"
+msgstr "छाप्नुहोस्"
+
+msgid "Period net cash"
+msgstr "अवधिको खुद नगद"
+
+msgid "Today’s net cash"
+msgstr "आजको खुद नगद"
+
+msgid "Current outstanding"
+msgstr "हालको बक्यौता"
+
+msgid "Accounting & approvals"
+msgstr "लेखा र स्वीकृति"
+
+msgid "Annual statement"
+msgstr "वार्षिक विवरण"
+
+msgid "New account"
+msgstr "नयाँ खाता"
+
+msgid "Fee balance"
+msgstr "बाँकी शुल्क"
+
+msgid "Previous balance"
+msgstr "अघिल्लो बक्यौता"
+
+msgid "Back to student"
+msgstr "विद्यार्थी पृष्ठमा फर्कनुहोस्"
+
+msgid "Forgot password?"
+msgstr "पासवर्ड बिर्सनुभयो?"
+
+msgid "All sessions"
+msgstr "सबै शैक्षिक सत्र"
+
+msgid "Mark unfilled present"
+msgstr "खाली ठाउँमा उपस्थित जनाउनुहोस्"
+
+msgid "Save attendance"
+msgstr "हाजिरी सुरक्षित गर्नुहोस्"
+
+msgid "Exam & class"
+msgstr "परीक्षा र कक्षा"
+
+msgid "Schedule"
+msgstr "समय तालिका"
+
+msgid "No results available"
+msgstr "नतिजा उपलब्ध छैन"
+
+msgid "Authenticator code (if enabled)"
+msgstr "प्रमाणीकरण कोड (सक्रिय भएमा)"
+
+msgid "Month (YYYY-MM or BS YYYY-MM)"
+msgstr "महिना (YYYY-MM वा BS YYYY-MM)"
+
+msgid "Admission"
+msgstr "भर्ना"
+
+msgid "Scholarship %"
+msgstr "छात्रवृत्ति %"
+
+msgid "Sibling % (requires another active child)"
+msgstr "दाजुभाइ दिदीबहिनी छुट % (अर्को सक्रिय विद्यार्थी आवश्यक)"
+
+msgid "Check out a book"
+msgstr "पुस्तक सापटी दिनुहोस्"
+
+msgid "Book catalogue"
+msgstr "पुस्तक सूची"
+
+msgid "School profile"
+msgstr "विद्यालय परिचय"
+
+msgid "Sign in"
+msgstr "प्रवेश गर्नुहोस्"
+

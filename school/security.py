@@ -195,6 +195,12 @@ def factor(request):
     )
 
 
+class NewIdentity(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["username"]
+
+
 class AccessForm(forms.Form):
     roles = forms.MultipleChoiceField(
         choices=[(v, v.title()) for v in ROLES],
@@ -225,9 +231,21 @@ def accounts(request, pk=None):
             request.POST or None,
             initial=dict(roles=roles, active=person.is_active, email=person.email),
         )
+        from .models import Student
+
+        if not hasattr(person, "student"):
+            form.fields["student"] = forms.ModelChoiceField(
+                Student.objects.filter(account=None),
+                required=False,
+                label="For new student login only · link pupil",
+            )
         if form.is_valid():
             d = form.cleaned_data
             try:
+                if d.get("student") and d["roles"] != ["student"]:
+                    raise forms.ValidationError(
+                        "Select only the student role to link this pupil."
+                    )
                 if d["temporary"]:
                     validate_password(d["temporary"], person)
                 if (
@@ -244,6 +262,12 @@ def accounts(request, pk=None):
             except forms.ValidationError as exc:
                 form.add_error(None, exc)
             else:
+                if d.get("student"):
+                    if not Student.objects.filter(
+                        pk=d["student"].pk, account=None
+                    ).update(account=person):
+                        messages.error(request, "Pupil already linked.")
+                        return redirect(request.path)
                 profile = state(person)
                 profile.epoch += 1
                 if d["temporary"]:
@@ -264,6 +288,16 @@ def accounts(request, pk=None):
                 messages.success(request, "Access updated. Existing sessions revoked.")
                 return redirect("/accounts/")
     else:
+        create = NewIdentity(request.POST or None)
+        if create.is_valid():
+            new = create.save(commit=False)
+            new.set_unusable_password()
+            new.is_active = False
+            new.save()
+            Audit.objects.create(
+                actor=request.user, action=f"Provisioned inactive account {new.pk}"
+            )
+            return redirect(f"/accounts/{new.pk}/")
         q = request.GET.get("q", "")[:100]
         rows = Paginator(
             users.filter(username__icontains=q)

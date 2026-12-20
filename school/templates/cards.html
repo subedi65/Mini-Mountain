@@ -1,7 +1,7 @@
-{% extends 'base.html' %}{% block content %}
+{% extends 'base.html' %}{% load labels %}{% block content %}
 <div class="row hide"><a href="/exams/{{ exam.pk }}/">← Review</a><button onclick="print()">Print {{ rows|length }} cards</button></div>
-{% for e,results in rows %}<article class="card document sheet"><span class="tag">Mini Mountain English Secondary School · Demo</span>
-<h2>{{ exam.name }} · {{ kind|title }} card</h2><h3>{{ e.student }}</h3><p>{{ room }} · Roll {{ e.roll }}</p>
-{% if kind == 'admit' %}{% for x in exams %}<p>{{ x.subject.name }} · {{ x.date }} {{ x.start|default:"" }} {{ x.venue }}</p>{% endfor %}
+{% for e,results in rows %}<article class="card document sheet"><span class="tag">Mini Mountain English Secondary School · Internal demonstration only</span>
+<h2>{{ exam.name }} · {% if kind == "admit" %}{% label "Admit card" %}{% else %}{% label "Report card" %}{% endif %}</h2><h3>{{ e.student }}</h3><p>{{ room }} · Roll {{ e.roll }}</p>
+{% if kind == 'admit' %}{% for x in exams %}<p>{{ x.subject.name }} · {{ x.date }} · {{ x.date|bs }} {{ x.start|default:"" }} {{ x.venue }}</p>{% endfor %}
 {% else %}{% for r in results %}<p>{{ r.exam.subject.name }} · {% include 'score.html' %}</p>{% empty %}No published results{% endfor %}{% endif %}
 <p>________________________<br>Principal</p></article>{% endfor %}{% endblock %}

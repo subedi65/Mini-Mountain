@@ -23,10 +23,17 @@ class Command(BaseCommand):
         with sqlite3.connect(path) as backup:
             connection.connection.backup(backup)
         connection.close()
-        call_command("flush", interactive=False)
+        from school.apps import resetting
+
+        token = resetting.set(True)
+        try:
+            call_command("flush", interactive=False)
+        finally:
+            resetting.reset(token)
         call_command("seed")
         from importlib import import_module
         from django.apps import apps
 
         import_module("school.migrations.0003_office").permissions(apps, None)
+        call_command("pilot_demo")
         self.stdout.write(f"Backup: {path}")

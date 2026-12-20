@@ -7,7 +7,7 @@ register = template.Library()
 
 @register.simple_tag
 def label(key):
-    return _(key)
+    return _(key) if key != "RequestLeave" else _("Request leave")
 
 
 @register.filter
@@ -26,3 +26,20 @@ def npr(number):
     if get_language() == "ne":
         return "रु " + text.translate(str.maketrans("0123456789", "०१२३४५६७८९"))
     return "NPR " + text
+
+
+@register.simple_tag(takes_context=True)
+def breadcrumb(context):
+    path = context["request"].path.split("/")[1]
+    titles = {
+        "desk": "Student profile",
+        "books": "Ledger & approvals",
+        "roll": "Class register",
+        "exams": "Examinations",
+        "registry": "Registry & staff",
+        "personnel": "Staff & payroll",
+        "finance": "Statements & cash",
+        "page": "School notices",
+        "factor": "Authenticator",
+    }
+    return _(titles.get(path, path.title()))

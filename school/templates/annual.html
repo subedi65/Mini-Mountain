@@ -1,5 +1,5 @@
-<article class="card" id="annual"><span class="tag">Internal assessment · School use only</span><h2>Annual progress · {{ e.room.session }}</h2>
+{% load labels %}<article class="card" id="annual"><span class="tag">Internal assessment · School use only</span><h2>{% label "Annual progress" %} · {{ e.room.session }}</h2>
 <p>{{ reported }} of {{ expected }} assessments published · {{ decision }} {% if average != None %}· {{ average }}%{% endif %}</p>
 {% for name,items,mean in analysis %}<h3>{{ name }} {% if mean != None %}· {{ mean }}%{% endif %}</h3>{% for r in items %}<p>{{ r.exam.name }} {% if r.development %}{{ r.grade }}{% else %}<meter aria-label="{{ name }}" max="100" value="{{ r.percent }}"></meter> {{ r.percent }}%{% endif %}</p>{% endfor %}{% endfor %}
 {% for p in practice %}<p>{{ p.date }} · {{ p.track }} practice only · {{ p.subject }} · {{ p.notes }}</p>{% endfor %}
-<a href="/history/{{ s.pk }}/">Download published history</a></article>
+<a href="/history/{{ s.pk }}/">{% label "Download published history" %}</a></article>
