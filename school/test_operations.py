@@ -107,3 +107,20 @@ class Office(TestCase):
         item.refresh_from_db()
         self.assertEqual(item.available, 4)
         self.assertEqual(Movement.objects.count(), 2)
+
+    def test_transport_rejects_bad_run_and_orphan_stop(self):
+        from datetime import time
+
+        self.login("admin")
+        for run in ("0", "32768", "-1"):
+            self.assertEqual(
+                self.client.get("/transport/", dict(run=run)).status_code, 400
+            )
+        stop = Stop.objects.create(
+            bus=Bus.objects.first(), name="Sample", pickup=time(7)
+        )
+        response = self.client.post(
+            "/desk/1/", dict(action="Update", stop=stop.pk, status="Active")
+        )
+        self.assertContains(response, "Choose a bus for this pickup point.")
+        self.assertIsNone(Student.objects.get(pk=1).stop_id)

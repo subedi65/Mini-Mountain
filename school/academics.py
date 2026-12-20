@@ -10,7 +10,9 @@ from .models import Exam, Result, Enrollment, Subject, Room, Audit, DEVELOPMENT,
 from .finance import balances
 
 
-def fields(required=True):
+def fields(required=True, *, rubrics=None):
+    if rubrics is None:
+        rubrics = Rubric.objects.all()
     return dict(
         marks=forms.IntegerField(label="Written", required=required, min_value=0),
         internal=forms.IntegerField(required=False, min_value=0),
@@ -19,7 +21,7 @@ def fields(required=True):
             required=False,
             choices=[("", "Numeric")]
             + DEVELOPMENT
-            + [(r.name, r.name + " · " + r.description) for r in Rubric.objects.all()],
+            + [(r.name, r.name + " · " + r.description) for r in rubrics],
         ),
         feedback=forms.CharField(required=False, max_length=150),
     )
@@ -123,7 +125,8 @@ def academics(request, pk=None):
         )
         .order_by("date")
     )
-    due = balances() if office else {}
+    due = balances([e.student_id for e in roster]) if office else {}
+    rubrics = list(Rubric.objects.all()) if teacher else []
     rows = []
     new = []
     invalid = False
@@ -134,7 +137,7 @@ def academics(request, pk=None):
             form = forms.Form(
                 request.POST if request.method == "POST" else None, prefix=str(e.pk)
             )
-            form.fields.update(fields(False))
+            form.fields.update(fields(False, rubrics=rubrics))
             from .locale import translate_form
 
             translate_form(form)

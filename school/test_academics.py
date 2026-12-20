@@ -176,3 +176,22 @@ class Academics(TestCase):
         self.assertEqual(len(self.client.get("/exams/?room=1").context["exams"]), 8)
         self.login("teacher")
         self.assertEqual(len(self.client.get("/exams/?room=2").context["exams"]), 0)
+
+    def test_roster_fetches_rubrics_once(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from .models import Rubric
+
+        Rubric.objects.create(name="Exploring", description="Attempts new activities")
+        self.login("teacher")
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/exams/2/")
+        self.assertContains(
+            response,
+            "Attempts new activities",
+            count=Enrollment.objects.filter(room_id=1).count(),
+        )
+        self.assertEqual(
+            sum('FROM "school_rubric"' in row["sql"] for row in queries), 1
+        )
+        self.assertNotContains(response, "Outstanding NPR")

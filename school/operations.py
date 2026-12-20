@@ -204,7 +204,7 @@ def resources(request, area):
         km = sum(x.distance for x in valid if x.kind == "Fuel")
         efficiency = round(km / litres, 2) if litres else None
         run = request.GET.get("run", "1")
-        if not run.isdecimal() or len(run) > 5:
+        if not run.isdecimal() or len(run) > 5 or not 1 <= int(run) <= 32767:
             return HttpResponseBadRequest("Choose a run.")
         runs = (
             Student.objects.filter(bus=bus, status="Active")
@@ -214,7 +214,7 @@ def resources(request, area):
         )
         records = (
             Student.objects.filter(bus=bus, run=int(run), status="Active")
-            .select_related("stop")
+            .select_related("stop__bus")
             .order_by("stop__pickup", "id")
             if bus
             else Student.objects.none()
@@ -270,6 +270,7 @@ def resources(request, area):
         log = (
             Movement.objects.filter(**filters, item__in=records)
             .select_related("actor", "item", "entry")
+            .prefetch_related("entry__adjustments")
             .order_by("-id")
         )
         if request.GET.get("export"):

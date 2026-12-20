@@ -377,13 +377,12 @@ def summarize(entries):
     return dict(totals), net
 
 
-def balances():
+def balances(student_ids=None):
     amounts = defaultdict(Decimal)
-    for student, amount in (
-        Entry.objects.exclude(student=None)
-        .exclude(kind__in=HELD)
-        .values_list("student_id", "amount")
-    ):
+    entries = Entry.objects.exclude(student=None).exclude(kind__in=HELD)
+    if student_ids is not None:
+        entries = entries.filter(student_id__in=student_ids)
+    for student, amount in entries.values_list("student_id", "amount"):
         amounts[student] += amount
     return {k: v for k, v in amounts.items() if v > 0}
 
