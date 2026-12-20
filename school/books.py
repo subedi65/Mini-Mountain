@@ -76,7 +76,7 @@ def books(request):
         .select_related("checker", "maker")
         .order_by("-decided")[:30]
     )
-    events = PeriodEvent.objects.order_by("-pk")[:12]
+    events = PeriodEvent.objects.select_related("actor").order_by("-pk")[:12]
     closed = is_closed(period)
     journal = Entry.objects.filter(**filters)
     trial = totals(journal)
@@ -115,7 +115,7 @@ def books(request):
         "-day"
     )
     variance = sum(c.variance for c in reconciliation)
-    mode = request.GET.get("mode", "cash")
+    mode = "all" if request.GET.get("mode") == "all" else "cash"
     if mode == "cash":
         journal = journal.filter(
             Q(voucher__debit__code="100") | Q(voucher__credit__code="100")

@@ -164,3 +164,15 @@ class Academics(TestCase):
         self.assertEqual(annual(self.a)["decision"], "Review")
         self.a.result_set.filter(exam=self.exam).update(stage="Submitted")
         self.assertIsNone(annual(self.a)["average"])
+
+    def test_timetable_omitted_start_and_pagination(self):
+        from datetime import time
+
+        self.exam.end = time(12)
+        with self.assertRaises(ValidationError):
+            self.exam.full_clean()
+        self.login("principal")
+        self.assertEqual(len(self.client.get("/exams/").context["exams"]), 24)
+        self.assertEqual(len(self.client.get("/exams/?room=1").context["exams"]), 8)
+        self.login("teacher")
+        self.assertEqual(len(self.client.get("/exams/?room=2").context["exams"]), 0)

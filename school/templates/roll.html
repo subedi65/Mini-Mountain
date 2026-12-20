@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load labels %}{% block content %}
-<a href="/desk/">← Dashboard</a><h1>{% label "Attendance" %} · {{ room }}</h1>
+<h1>{% label "Attendance" %} · {{ room }}</h1>
 <form class="row"><label>Class <select name="room">{% for r in rooms %}<option value="{{ r.pk }}" {% if r == room %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
 <label>Roll date · AD or BS <input name="day" value="{{ selected|date:'Y-m-d' }}"></label><label>Summary · day, month or year <input name="period" value="{{ period }}"></label><button>Show</button><button name="export" value="1">CSV</button></form>
 <div class="grid">{% for state,n in summary %}<div class="card">{% label state %}<h2>{{ n }}</h2></div>{% endfor %}</div>

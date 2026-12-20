@@ -51,6 +51,8 @@ class ClassSlot(m.Model):
 
 
 def conflict(item):
+    if item.end and not item.start:
+        raise ValidationError("Provide a start time.")
     if not item.start or not item.subject_id or not item.date:
         return
     if not item.end or item.end <= item.start:

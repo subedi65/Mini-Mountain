@@ -540,3 +540,182 @@ msgstr "विद्यालय परिचय"
 msgid "Sign in"
 msgstr "प्रवेश गर्नुहोस्"
 
+msgid "Main menu"
+msgstr "मुख्य मेनु"
+
+msgid "Skip to content"
+msgstr "मुख्य भागमा जानुहोस्"
+
+msgid "Independent demonstration · Fictional records only"
+msgstr "स्वतन्त्र नमुना · काल्पनिक विवरण मात्र"
+
+msgid "Independent demonstration"
+msgstr "स्वतन्त्र नमुना"
+
+msgid "Teachers"
+msgstr "शिक्षकहरू"
+
+msgid "Active students"
+msgstr "सक्रिय विद्यार्थी"
+
+msgid "No published photos"
+msgstr "प्रकाशित तस्बिर छैन"
+
+msgid "Find a student"
+msgstr "विद्यार्थी खोज्नुहोस्"
+
+msgid "Find a parent account"
+msgstr "अभिभावकको खाता खोज्नुहोस्"
+
+msgid "Parent username or account ID"
+msgstr "अभिभावकको प्रयोगकर्ता नाम वा खाता नम्बर"
+
+msgid "All statuses"
+msgstr "सबै अवस्था"
+
+msgid "Sort by"
+msgstr "क्रम मिलाउनुहोस्"
+
+msgid "Newest"
+msgstr "नयाँ पहिले"
+
+msgid "Name or ID"
+msgstr "नाम वा परिचय नम्बर"
+
+msgid "Student ID"
+msgstr "विद्यार्थी परिचय नम्बर"
+
+msgid "Academic session"
+msgstr "शैक्षिक सत्र"
+
+msgid "Class"
+msgstr "कक्षा"
+
+msgid "Outstanding"
+msgstr "बक्यौता"
+
+msgid "Balance"
+msgstr "बाँकी रकम"
+
+msgid "Clear filters"
+msgstr "सबै देखाउनुहोस्"
+
+msgid "Type"
+msgstr "प्रकार"
+
+msgid "No linked student. Contact the school office."
+msgstr "विद्यार्थीको खाता जोडिएको छैन। विद्यालय कार्यालयमा सम्पर्क गर्नुहोस्।"
+
+msgid "No attendance recorded"
+msgstr "हाजिरी दर्ता गरिएको छैन"
+
+msgid "No examinations scheduled"
+msgstr "परीक्षा तालिका उपलब्ध छैन"
+
+msgid "No cash days closed"
+msgstr "दैनिक नगद हिसाब बन्द गरिएको छैन"
+
+msgid "Certificate"
+msgstr "प्रमाणपत्र"
+
+msgid "Student status certificate"
+msgstr "विद्यार्थीको अवस्था प्रमाणपत्र"
+
+msgid "Class timetable"
+msgstr "कक्षा समयतालिका"
+
+msgid "Largest outstanding balances by class"
+msgstr "कक्षाअनुसार सबैभन्दा धेरै बक्यौता"
+
+msgid "Cash statement"
+msgstr "नगद विवरण"
+
+msgid "Recent cash closes"
+msgstr "हालैको नगद हिसाब बन्द"
+
+msgid "Expense journal"
+msgstr "खर्च खाता"
+
+msgid "Ledger by category"
+msgstr "शीर्षकअनुसार खाता"
+
+msgid "No postings"
+msgstr "कारोबार छैन"
+
+msgid "Allocation history"
+msgstr "रकम बाँडफाँटको इतिहास"
+
+msgid "Applied to"
+msgstr "रकम मिलान"
+
+msgid "Change"
+msgstr "परिवर्तन"
+
+msgid "Reconstructed"
+msgstr "पुरानो अभिलेखबाट गणना"
+
+msgid "Available advance"
+msgstr "उपलब्ध अग्रिम रकम"
+
+msgid "Remaining"
+msgstr "बाँकी"
+
+msgid "Sibling"
+msgstr "दाजुभाइ दिदीबहिनी छुट"
+
+msgid "Pages"
+msgstr "पृष्ठहरू"
+
+msgid "Year or month"
+msgstr "वर्ष वा महिना"
+
+msgid "Confirm close"
+msgstr "हिसाब बन्द गर्नुहोस्"
+
+msgid "Reconcile and lock a cash day"
+msgstr "दैनिक नगद मिलान गरी हिसाब बन्द गर्नुहोस्"
+
+msgid "No expenses"
+msgstr "खर्च छैन"
+
+msgid "Expected"
+msgstr "अपेक्षित"
+
+msgid "Counted"
+msgstr "गणना गरिएको"
+
+msgid "Variance"
+msgstr "फरक"
+
+msgid "Officer"
+msgstr "कर्मचारी"
+
+msgid "Eligible"
+msgstr "योग्य"
+
+msgid "Incomplete or developmental"
+msgstr "अपूर्ण वा विकासात्मक मूल्याङ्कन"
+
+msgid "Description"
+msgstr "विवरण"
+
+msgid "Amount (NPR)"
+msgstr "रकम (रु)"
+
+msgid "Authorized signature"
+msgstr "आधिकारिक हस्ताक्षर"
+
+msgid "Recorded by"
+msgstr "दर्ता गर्ने"
+
+msgid "Switch student"
+msgstr "अर्को विद्यार्थी हेर्नुहोस्"
+
+msgid "School buses"
+msgstr "विद्यालयका बसहरू"
+
+msgid "No bus"
+msgstr "बस सेवा छैन"
+
+msgid "English Secondary School"
+msgstr "अङ्ग्रेजी माध्यमिक विद्यालय"

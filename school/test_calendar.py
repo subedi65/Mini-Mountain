@@ -32,3 +32,15 @@ class Calendar(SimpleTestCase):
             with self.assertRaises(ValidationError):
                 field.clean(value)
         self.assertEqual(field.clean("२०२६-१०-०१"), date(2026, 10, 1))
+
+    def test_billing_month_end(self):
+        from .finance import cutoff
+
+        self.assertEqual(cutoff(date(2028, 2, 1), False), date(2028, 2, 29))
+        self.assertEqual(
+            cutoff(period_start("BS 2100-12"), True), bs.date.max.to_datetime_date()
+        )
+        self.assertEqual(
+            cutoff(period_start("BS 2083-03"), True) + timedelta(days=1),
+            period_start("BS 2083-04"),
+        )

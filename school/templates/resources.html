@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load labels %}{% block content %}
-<a href="/desk/">← {% label 'Dashboard' %}</a>
+
 <h1>{% label area|title %}</h1>
 {% if admin %}<div class="row hide">{% if area == 'transport' %}<a href="/manage/school/bus/">Vehicles & crew</a><a href="/manage/school/stop/">Pickup points</a><a href="/desk/">Assign in student → Update</a>{% else %}{% if area == 'library' %}<a href="/manage/school/book/">{% label "Book catalogue" %}</a>{% endif %}<a href="/manage/school/stock/">Register copies or equipment</a>{% endif %}</div>{% endif %}
 {% if form %}<details {% if form.errors %}open{% endif %}><summary>{% if area == 'transport' %}Post fuel or servicing cost{% elif area == 'library' %}Check out a book{% else %}Record movement · accountant handles costs{% endif %}</summary><form method="post" data-confirm>{% csrf_token %}{{ form.as_p }}<button>Save</button></form></details>{% endif %}

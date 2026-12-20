@@ -148,3 +148,36 @@ class Security(TestCase):
     @override_settings(DEMO=False)
     def test_recovery_disabled(self):
         self.assertEqual(self.client.get("/reset/").status_code, 503)
+
+    def test_invalid_object_routes_and_private_pages(self):
+        self.client.force_login(User.objects.get(username="parent"))
+        for url in (
+            "/desk/0/",
+            "/desk/9999999999999999999999/",
+            "/desk/1/receipt/0/",
+            "/page/0/",
+        ):
+            response = self.client.get(url)
+            self.assertContains(response, "Page unavailable", status_code=404)
+        self.assertIn("no-store", self.client.get("/desk/")["Cache-Control"])
+
+    @override_settings(EMAIL_BACKEND="mountain.mail.PrivateMailbox")
+    def test_mail_permissions(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+
+        with TemporaryDirectory() as root:
+            directory = Path(root) / "mail"
+            with self.settings(EMAIL_FILE_PATH=directory):
+                mail.send_mail("Synthetic", "Demo", None, ["demo@example.invalid"])
+            self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(
+                next(directory.glob("*.log")).stat().st_mode & 0o777, 0o600
+            )
+
+    @override_settings(DEMO=False)
+    def test_demo_console_recovery_unavailable(self):
+        from django.core.management.base import CommandError
+
+        with self.assertRaises(CommandError):
+            call_command("recover", "admin")

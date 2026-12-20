@@ -20,6 +20,8 @@ from .exports import export
 
 
 def assign(student, status, bus, stop=None, run=None):
+    if stop and not bus:
+        raise ValueError("Choose a bus for this pickup point.")
     if bus:
         bus = Bus.objects.select_for_update().get(pk=bus.pk)
         run = run or student.run

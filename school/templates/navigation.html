@@ -2,13 +2,14 @@
 <button id="toggle-nav" aria-controls="menu" aria-expanded="false" hidden>☰　{% label "Menu" %}</button>
 <aside id="menu">
 <strong>{{ user }}</strong><small>{% for role in roles %}{% label role|title %} {% endfor %}</small>
-<a href="/desk/">{% label "Overview" %}</a>
+<a href="/desk/" {% if not s %}aria-current="page"{% endif %}>{% label "Overview" %}</a>
+{% if show_directory %}<a href="#directory">{% label "Students" %}</a>{% endif %}
 {% if s %}
 {% if finance %}<a href="#fees">{% label "Fees" %}</a>{% endif %}
-<a href="#report">{% label "Results" %}</a><a href="#days">{% label "Attendance" %}</a>
+{% if academic or can_teach %}<a href="#report">{% label "Results" %}</a><a href="#days">{% label "Attendance" %}</a>{% endif %}
 {% if academic %}<a href="#admit">{% label "Exam schedule" %}</a>{% endif %}
 {% endif %}
-{% for label in forms_by_name %}<a href="#{{ label }}">{% label label %}</a>{% endfor %}
+<hr>{% for label in forms_by_name %}<a href="#{{ label }}">{% label label %}</a>{% endfor %}
 {% if principal or admin or "teacher" in roles %}<a href="/roll/">{% label "Class register" %}</a><a href="/exams/">{% label "Examinations" %}</a>{% endif %}
 {% if cash or founder or admin %}<a href="/books/">{% label "Ledger & approvals" %}</a><a href="/finance/">{% label "Statements & cash" %}</a>{% endif %}
 {% if founder or cash or principal or admin or "teacher" in roles %}<a href="/personnel/">{% label "Staff & payroll" %}</a>{% endif %}

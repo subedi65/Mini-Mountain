@@ -1,0 +1,8 @@
+{% load labels %}
+{% if rows.paginator.num_pages > 1 %}
+<nav class="pager" aria-label="{% label 'Pages' %}">
+  {% if rows.has_previous %}<a href="{% querystring p=rows.previous_page_number %}{% if show_directory %}#directory{% endif %}">← {% label 'Previous' %}</a>{% endif %}
+  <span aria-current="page">{{ rows.number }} / {{ rows.paginator.num_pages }}</span>
+  {% if rows.has_next %}<a href="{% querystring p=rows.next_page_number %}{% if show_directory %}#directory{% endif %}">{% label 'Next' %} →</a>{% endif %}
+</nav>
+{% endif %}

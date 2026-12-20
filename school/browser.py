@@ -15,10 +15,18 @@ class Browser(StaticLiveServerTestCase):
 
         def capture(name):
             if os.environ.get("MM_CAPTURE"):
-                page.screenshot(
-                    path=os.path.join(os.environ["MM_CAPTURE"], name + ".png")
-                )
+                from pathlib import Path
 
+                target = Path(os.environ["MM_CAPTURE"]) / (name + ".png")
+                page.screenshot(path=target)
+                target.chmod(0o600)
+
+        from .models import Page
+
+        public_ids = list(
+            Page.objects.filter(published=True).values_list("pk", flat=True)
+        )
+        self.assertEqual(len(public_ids), 17)
         with sync_playwright() as p:
             browser = p.chromium.launch(channel="chrome")
             page = browser.new_page(viewport={"width": 390, "height": 844})
@@ -50,12 +58,16 @@ class Browser(StaticLiveServerTestCase):
                 page.set_viewport_size({"width": width, "height": 850})
                 visit("/")
                 capture(f"home-{width}")
-                for i in range(1, 18):
+                for i in public_ids:
                     visit(f"/page/{i}/")
+                    capture(f"page-{i}-{width}")
+                    self.assertEqual(page.locator("h1").count(), 1)
+                    self.assertTrue(page.locator("main").inner_text().strip())
             page.set_viewport_size({"width": 390, "height": 844})
             visit("/page/14/")
             page.get_by_text("नेपाली").click()
             page.get_by_text("सम्पर्क", exact=True).first.wait_for()
+            capture("contact-ne")
             page.get_by_text("English", exact=True).click()
             page.get_by_text("Portal login").click()
             for role in [
@@ -77,9 +89,20 @@ class Browser(StaticLiveServerTestCase):
                     page.set_viewport_size({"width": width, "height": 850})
                     fits()
                     capture(f"{role}-{width}")
+                page.locator("#toggle-nav").click()
+                self.assertTrue(page.locator("#menu").is_visible())
+                page.locator("#toggle-nav").click()
+                self.assertFalse(page.locator("#menu").is_visible())
+                page.locator(".lang").click()
+                page.wait_for_selector('html[lang="ne"]')
+                fits()
+                capture(f"{role}-ne")
+                page.locator(".lang").click()
+                page.wait_for_selector('html[lang="en"]')
                 if role == "parent":
                     page.get_by_text("MM-1 ", exact=False).first.click()
                     page.get_by_text("Report card").wait_for()
+                    capture("profile")
                     fits()
                     page.evaluate(
                         "window.print = () => { window.printRequested = true }"
@@ -94,6 +117,7 @@ class Browser(StaticLiveServerTestCase):
                     page.locator("#fees a").first.click()
                     page.wait_for_url("**/receipt/*/")
                     self.assertTrue(page.pdf().startswith(b"%PDF"))
+                    capture("receipt")
                     self.assertIn("Payment receipt", page.locator("h1").inner_text())
                     visit("/desk/1/")
                     page.locator("#fees a").last.click()
@@ -101,8 +125,14 @@ class Browser(StaticLiveServerTestCase):
                     self.assertIn("Invoice", page.locator("h1").inner_text())
                     self.assertTrue(page.pdf().startswith(b"%PDF"))
                 if role == "accountant":
+                    page.locator("#directory input[name=q]").fill("MM-२१")
+                    page.locator("#directory button").first.click()
+                    page.wait_for_selector("#directory tbody a[href='/desk/21/']")
+                    self.assertEqual(page.locator("#directory tbody tr").count(), 1)
+                    capture("found-student")
                     visit("/books/")
                     visit("/finance/")
+                    capture("finance")
                     visit("/desk/1/")
                     page.locator("#Record summary").click()
                     fits()
@@ -120,6 +150,7 @@ class Browser(StaticLiveServerTestCase):
                     visit("/manage/school/fee/")
                 if role == "teacher":
                     visit("/roll/")
+                    capture("roll")
                     visit("/exams/2/")
                 if role == "principal":
                     visit("/exams/2/report/")

@@ -94,3 +94,46 @@ class Content(TestCase):
         from django.core import mail
 
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_headcounts_and_edited_copy(self):
+        from .models import Bus
+
+        self.assertEqual(
+            self.client.get("/").context["figures"],
+            dict(pupils=1000, classes=26, teachers=36),
+        )
+        User.objects.filter(username="teacher").update(is_active=False)
+        self.assertEqual(self.client.get("/page/8/").context["figures"]["teachers"], 35)
+        self.assertNotContains(self.client.get("/page/8/"), "36 educators")
+        Bus.objects.create(name="Sample", route="Sample")
+        self.assertContains(
+            self.client.get("/page/9/"), "<strong>3</strong> School buses"
+        )
+        Page.objects.filter(pk=9).update(body="New facilities text")
+        self.assertContains(self.client.get("/page/9/"), "New facilities text")
+
+    def test_family_summary_queries_and_leave(self):
+        from django.test.utils import CaptureQueriesContext
+        from django.db import connection
+        from .dashboard import family_overview
+
+        users = User.objects.in_bulk(["student", "parent"], field_name="username")
+        counts = []
+        for name in ["student", "parent"]:
+            with CaptureQueriesContext(connection) as queries:
+                cards = family_overview(users[name])
+                for card in cards:
+                    card["child"].balance()
+            counts.append(len(queries))
+        self.assertEqual(counts[0], counts[1])
+        self.client.force_login(users["student"])
+        self.client.post(
+            "/desk/1/", dict(action="RequestLeave", date="2027-01-20", reason="Sample")
+        )
+        self.assertContains(self.client.get("/desk/1/"), "Pending")
+        self.assertEqual(
+            self.client.post(
+                "/desk/", dict(action="Leave", date="2027-01-20", reason="Sample")
+            ).status_code,
+            403,
+        )

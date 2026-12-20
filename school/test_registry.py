@@ -107,3 +107,27 @@ class Registry(TestCase):
         for row in ("", "Pupil,parent,999999999999999999999,10"):
             self.assertEqual(self.upload(row).status_code, 200)
         self.assertEqual(Student.objects.count(), 1000)
+
+    def test_directory_scoping_and_paging(self):
+        view = self.client.get("/desk/", dict(q="MM-२१", status="Active"))
+        self.assertEqual([row.pk for row in view.context["rows"]], [21])
+        page = self.client.get("/desk/", dict(sort="id", p=2))
+        self.assertEqual(page.context["rows"][0].pk, 16)
+        self.assertContains(page, "Clear filters")
+        self.assertContains(
+            self.client.get("/desk/?status=Graduated"), "No matching students"
+        )
+        self.client.force_login(User.objects.get(username="teacher"))
+        self.assertContains(self.client.get("/desk/?q=MM-1"), "No matching students")
+        self.assertEqual(self.client.get("/desk/?q=MM-21").context["rows"][0].pk, 21)
+        self.client.force_login(User.objects.get(username="founder"))
+        self.assertNotContains(
+            self.client.get("/desk/?q=MM-1&export=1"), 'id="directory"'
+        )
+
+    def test_register_by_parent_username(self):
+        data = dict(name="Sample", action="Register", room=1, roll=89)
+        self.client.post("/desk/", dict(data, guardian="teacher"))
+        self.assertFalse(Student.objects.filter(name="Sample").exists())
+        self.client.post("/desk/", dict(data, guardian="parent"))
+        self.assertEqual(Student.objects.get(name="Sample").guardian.username, "parent")

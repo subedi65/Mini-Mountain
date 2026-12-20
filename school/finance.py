@@ -216,6 +216,14 @@ def cutoff(first, bs):
     # The last day of the billing month, including short BS months.
     if first.year == 9999 and first.month == 12:
         raise ValueError("Unsupported billing period.")
+    if bs:
+        import nepali_datetime
+
+        if month_parts(first, True)[:2] == (
+            nepali_datetime.date.max.year,
+            nepali_datetime.date.max.month,
+        ):
+            return nepali_datetime.date.max.to_datetime_date()
     last = first + timedelta(days=26)
     while month_parts(last + timedelta(days=1), bs)[:2] == month_parts(first, bs)[:2]:
         last += timedelta(days=1)
@@ -429,9 +437,11 @@ def statement(request):
     ledger = Entry.objects.filter(created__year=int(period[:4]))
     trend = []
     months = defaultdict(Decimal)
-    for entry in ledger.select_related("source"):
-        if category(entry) in CASH:
-            months[timezone.localtime(entry.created).month] -= entry.amount
+    for kind, original, created, amount in ledger.values_list(
+        "kind", "source__kind", "created", "amount"
+    ):
+        if (original if kind == "Reversal" else kind) in CASH:
+            months[timezone.localtime(created).month] -= amount
     for month in range(1, 13):
         movement = months[month]
         trend.append((month, movement, abs(movement)))
@@ -440,7 +450,7 @@ def statement(request):
         ledger = ledger.filter(created__month=int(period[-2:]))
     totals, net = summarize(ledger)
     today_net = summarize(Entry.objects.filter(created__date=today))[1]
-    closes = Close.objects.order_by("-day")[:31]
+    closes = Close.objects.select_related("actor").order_by("-day")[:31]
     due = balances()
     outstanding = sum(due.values())
     if cash:

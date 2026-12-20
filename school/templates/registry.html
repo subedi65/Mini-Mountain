@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block content %}
-<a href="/desk/">← Dashboard</a>
+
 {% if member %}<h1>{{ member.username }}</h1><form method="post" class="card">{% csrf_token %}{{ profile.as_p }}<button>Save profile</button></form>
 <h2>Teaching assignments</h2>{% for a in assignments %}<p><a href="/manage/school/subject/{{ a.pk }}/change/">{{ a }}</a></p>{% empty %}None assigned{% endfor %}
 {% else %}<h1>School registry</h1><div class="grid">

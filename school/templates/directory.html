@@ -1,0 +1,17 @@
+{% load labels %}
+<article class="card directory" id="directory">
+  <div class="row"><h2>{% label "Students" %} · {{ rows.paginator.count }}</h2>
+  {% if cash %}<a href="?due=on#directory">{% label "Outstanding" %} →</a>{% endif %}</div>
+  <form class="filters" action="#directory">
+    <label>{% label "Search" %}<input type="search" name="q" placeholder="{% label 'Name or ID' %}" value="{{ q }}" maxlength="80"></label>
+    <label>{% label "Academic session" %}<select name="session"><option value="">{% label "All sessions" %}</option>{% for y in sessions %}<option {% if academic_year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+    <label>{% label "Class" %}<select name="room"><option value="">{% label "All classes" %}</option>{% for r in rooms %}<option value="{{ r.pk }}" {% if r.pk|stringformat:"s" == room %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+    <label>{% label "Status" %}<select name="status"><option value="">{% label "All statuses" %}</option>{% for key,name in statuses %}<option value="{{ key }}" {% if key == status %}selected{% endif %}>{% label name %}</option>{% endfor %}</select></label>
+    <label>{% label "Sort by" %}<select name="sort"><option value="">{% label "Newest" %}</option><option value="name" {% if request.GET.sort == "name" %}selected{% endif %}>A–Z</option><option value="id" {% if request.GET.sort == "id" %}selected{% endif %}>{% label "Student ID" %}</option></select></label>
+    <div class="row actions">{% if cash %}<label><input type="checkbox" name="due" {% if request.GET.due %}checked{% endif %}> {% label "Outstanding" %}</label>{% endif %}<button>{% label "Search" %}</button>{% if admin %}<button name="export" value="1">CSV</button>{% endif %}<a href="/desk/#directory">{% label "Clear filters" %}</a></div>
+  </form>
+  <table><thead><tr><th>{% label "Student" %}</th><th>{% label "Status" %}</th>{% if cash %}<th>{% label "Balance" %}</th>{% endif %}</tr></thead>
+  <tbody>{% for pupil in rows %}<tr><td><a href="/desk/{{ pupil.id }}/">{{ pupil }}</a><small>{{ pupil.roster.0.room }} · {% label "Roll" %} {{ pupil.roster.0.roll }}</small></td><td>{% label pupil.status %}</td>{% if cash %}<td>{{ pupil.balance|npr }}</td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="3">{% label "No matching students" %} · <a href="/desk/#directory">{% label "Clear filters" %}</a></td></tr>{% endfor %}</tbody></table>
+  {% include "pager.html" %}
+</article>

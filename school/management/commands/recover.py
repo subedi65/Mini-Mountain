@@ -1,4 +1,5 @@
 from getpass import getpass
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
@@ -12,6 +13,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, username, **options):
+        if not settings.DEMO:
+            raise CommandError("Local demonstration recovery only.")
         user = User.objects.get(username=username, groups__name="admin")
         value = getpass("New temporary credential: ")
         if value != getpass("Repeat credential: "):

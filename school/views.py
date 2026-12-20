@@ -72,11 +72,39 @@ def home(request, pk=None):
                 form.save()
                 messages.success(request, "Application received for demo review.")
                 return redirect(request.path)
+    if not page or page.pk == 8:
+        active = Enrollment.objects.filter(current=True, student__status="Active")
+        figures = active.aggregate(
+            pupils=Count("student_id", distinct=True),
+            classes=Count("room_id", distinct=True),
+        )
+        figures["teachers"] = User.objects.filter(
+            groups__name="teacher", is_active=True
+        ).count()
+    if page and page.pk in (8, 9):
+        from .content import render_facts
+
+        render_facts(page, request.LANGUAGE_CODE)
     return render(request, "home.html", locals())
 
 
 def choice(qs):
     return forms.ModelChoiceField(qs)
+
+
+class Guardian(forms.CharField):
+    def clean(self, value):
+        key = super().clean(value)
+        parents = User.objects.filter(groups__name="parent", is_active=True)
+        if key.isdecimal() and len(key) < 19:
+            person = parents.filter(pk=int(key)).first()
+        else:
+            person = parents.filter(username=key).first()
+        if not person:
+            raise forms.ValidationError(
+                "Enter an active parent username or account ID."
+            )
+        return person
 
 
 def money():
@@ -110,16 +138,19 @@ def desk(request, pk=None, receipt=None):
     founder = "founder" in roles
     office = admin or principal or cash
     rooms = Room.objects.order_by("pk")
-    assigned = Subject.objects.filter(teacher=user, teacher__groups__name="teacher")
-    scope = (
-        Q(guardianlink__parent=user, guardianlink__parent__groups__name="parent")
-        | Q(guardian=user, guardian__groups__name="parent")
-        | Q(account=user, account__groups__name="student")
+    from .access import family as linked_pupils
+
+    assigned = (
+        Subject.objects.filter(teacher=user)
+        if "teacher" in roles
+        else Subject.objects.none()
     )
+    is_family = bool(roles & {"parent", "student"})
+    pupils = linked_pupils(user) if is_family else Student.objects.none()
     teaching = Q(enrollment__current=True, enrollment__room__subject__in=assigned)
     students = Student.objects.all()
     if not office:
-        students = students.filter(scope | teaching).distinct()
+        students = students.filter(Q(pk__in=pupils) | teaching).distinct()
         rooms = rooms.filter(
             enrollment__current=True, enrollment__student__in=students
         ).distinct()
@@ -146,11 +177,12 @@ def desk(request, pk=None, receipt=None):
     )
     if pk:
         s = get_object_or_404(students, pk=pk)
-        family = students.filter(scope, pk=pk).exists()
+        family = is_family and pupils.filter(pk=pk).exists()
         finance = office or family
         academic = admin or principal or family
         history = s.enrollment_set.select_related("room")
-        e = history.get(current=True)
+        e = get_object_or_404(history, current=True)
+        can_teach = assigned.filter(room=e.room).exists() and s.status == "Active"
         exams = Exam.objects.filter(subject__in=assigned, subject__room=e.room)
         if receipt:
             if not finance:
@@ -217,13 +249,26 @@ def desk(request, pk=None, receipt=None):
             .select_related("subject")
             .order_by("date", "start")
         )
-        lessons = Lesson.objects.filter(subject__in=subjects).order_by("-date")
-        schedule = Exam.objects.filter(subject__in=subjects).order_by("date")
-        if family or assigned.filter(room=e.room).exists():
-            thread = Message.objects.filter(enrollment=e).order_by("-created")
+        lessons = (
+            Lesson.objects.filter(subject__in=subjects)
+            .select_related("subject__room")
+            .order_by("-date")
+        )
+        schedule = (
+            Exam.objects.filter(subject__in=subjects)
+            .select_related("subject__room")
+            .order_by("date")
+        )
+        if family or can_teach:
+            thread = (
+                Message.objects.filter(enrollment=e)
+                .select_related("sender")
+                .order_by("-created")
+            )
             add("Message", body=forms.CharField(widget=forms.Textarea, max_length=1000))
         if admin:
-            add("Promote", **enroll)
+            if s.status == "Active":
+                add("Promote", **enroll)
             add(
                 "Aid",
                 scholarship=forms.IntegerField(
@@ -300,7 +345,7 @@ def desk(request, pk=None, receipt=None):
                 reference=short(),
                 note=short(),
             )
-        if assigned.filter(room=e.room).exists():
+        if can_teach:
             add("Attendance", date=day(), status=kinds("Present Absent"))
             add(
                 "Marks",
@@ -308,9 +353,7 @@ def desk(request, pk=None, receipt=None):
                 **fields(False),
             )
         if family:
-            from .access import family as children
-
-            siblings = children(user)
+            siblings = pupils.exclude(pk=s.pk)
             add(
                 "Absence",
                 absence=choice(days.filter(present=False)),
@@ -326,7 +369,7 @@ def desk(request, pk=None, receipt=None):
         from .dashboard import overview, family_overview
 
         quick = overview(user, roles, assigned, today)
-        if roles & {"parent", "student"}:
+        if is_family:
             family_cards = family_overview(user)
         if assigned.exists():
             add(
@@ -344,7 +387,9 @@ def desk(request, pk=None, receipt=None):
             add(
                 "Register",
                 name=short(),
-                guardian=choice(User.objects.filter(groups__name="parent")),
+                guardian=Guardian(
+                    label="Parent username or account ID", max_length=150
+                ),
                 **enroll,
             )
         if cash:
@@ -376,6 +421,8 @@ def desk(request, pk=None, receipt=None):
             bars = Room.objects.annotate(
                 n=Count("enrollment", filter=Q(enrollment__current=True))
             )
+            bars = list(bars)
+            largest_class = max([r.n for r in bars] + [1])
             ledger = Entry.objects.all()
             from .finance import summarize
 
@@ -391,9 +438,10 @@ def desk(request, pk=None, receipt=None):
             outstanding = sum(due.values())
             if founder or cash:
                 by_class = {}
-                for student_id, level in Enrollment.objects.filter(
+                for student_id, name, year in Enrollment.objects.filter(
                     current=True, student_id__in=due
-                ).values_list("student_id", "room__name"):
+                ).values_list("student_id", "room__name", "room__session"):
+                    level = f"{name} · {year}"
                     by_class[level] = by_class.get(level, 0) + due[student_id]
                 ranking = sorted(by_class.items(), key=lambda pair: -pair[1])[:6]
                 maximum = ranking[0][1] if ranking else 1
@@ -403,7 +451,13 @@ def desk(request, pk=None, receipt=None):
             ).select_related("enrollment__student", "exam__subject__room")[:10]
         from .locale import digits
 
+        show_directory = office or "teacher" in roles
         q = digits(request.GET.get("q", "").strip()[:80])
+        pupil_id = q.upper().removeprefix("MM-").strip()
+        status = request.GET.get("status", "")
+        if status in {"Active", "Transferred", "Graduated"}:
+            students = students.filter(status=status)
+        statuses = Student._meta.get_field("status").choices
         sessions = (
             rooms.order_by("session").values_list("session", flat=True).distinct()
         )
@@ -419,16 +473,19 @@ def desk(request, pk=None, receipt=None):
                 enrollment__room_id=int(room), enrollment__current=True
             )
         students = students.filter(
-            Q(name__icontains=q) | Q(pk=int(q) if q.isdecimal() and len(q) < 10 else -1)
+            Q(name__icontains=q)
+            | Q(pk=int(pupil_id) if pupil_id.isdecimal() and len(pupil_id) < 10 else -1)
         )
         if cash and request.GET.get("due"):
             students = students.filter(pk__in=due)
         students = (
-            students.order_by("name", "pk")
+            students.order_by("pk")
+            if request.GET.get("sort") == "id"
+            else students.order_by("name", "pk")
             if request.GET.get("sort")
             else students.order_by("-id")
         )
-        if admin and request.GET.get("export"):
+        if admin and request.GET.get("export") and request.method == "GET":
             response = HttpResponse(
                 content_type="text/csv",
                 headers={"Content-Disposition": 'attachment; filename="students.csv"'},
@@ -457,10 +514,19 @@ def desk(request, pk=None, receipt=None):
             return response
         if cash:
             students = students.prefetch_related("entry_set")
-        rows = Paginator(students, 15).get_page(request.GET.get("p"))
-        params = request.GET.copy()
-        params.pop("p", None)
-        query = params.urlencode()
+        if show_directory:
+            from django.db.models import Prefetch
+
+            students = students.prefetch_related(
+                Prefetch(
+                    "enrollment_set",
+                    queryset=Enrollment.objects.filter(current=True).select_related(
+                        "room"
+                    ),
+                    to_attr="roster",
+                )
+            )
+            rows = Paginator(students, 15).get_page(request.GET.get("p"))
     if request.method == "POST":
         if action not in forms_by_name:
             return HttpResponseForbidden()

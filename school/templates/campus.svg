@@ -1,0 +1,24 @@
+<g fill="none" stroke="#d7e6e4" stroke-linecap="round" stroke-width="2">
+  <path d="M261 111q8-2 12 5q4-7 12-5m-11-21q6-2 9 4q3-6 9-4m-64 44q5-1 8 3q3-4 8-3"/>
+</g>
+<g transform="translate(390 229)">
+  <path fill="#0e464c" d="M-26 122l177-26 30 10-164 34Z"/>
+  <path fill="#edb875" d="M0 54l119-12 38 10v46L0 120Z"/>
+  <path fill="#fff1cb" d="M0 54l116-12v61L0 120Z"/>
+  <path fill="#a7462f" d="M-9 58 8 31l115-11 42 34-48-7Z"/>
+  <path fill="#e06f40" d="M-9 58 8 31l115-11-6 27Z"/>
+  <g fill="#17465a">
+    <path id="windows" d="M8 65l10-1v14L8 79zm16-2 10-1v14l-10 1zM8 90l10-1v14l-10 1zm16-2 10-1v14l-10 1z"/>
+    <use href="#windows" x="68" y="-8"/>
+    <path d="M125 60l8 2v13l-8-2zm14 4 8 2v13l-8-2zm-14 18 8 2v12l-8-2zm14 3 8 2v12l-8-2z"/>
+  </g>
+  <path fill="#e2aa6c" d="M44 40l14-20 20 23v67l-34 7Z"/>
+  <path fill="#fff4d3" d="M37 44 53 17l17 21v74l-33 5Z"/>
+  <path stroke="#e5e7dc" stroke-width="2" d="M53-12v33"/>
+  <path fill="#ec7944" d="M54-12l19 6-19 5Z"/>
+  <path fill="#893628" d="M30 46 52 8l28 33-9 1-18-21-14 26Z"/>
+  <circle cx="53" cy="46" r="9" fill="#17465a"/>
+  <path d="M53 39v7l5 1" stroke="#ffe4ac" stroke-width="2" fill="none"/>
+  <path fill="#17465a" d="M45 116V86a9 9 0 0 1 17-2v29Z"/>
+  <path fill="#d89854" d="M38 115l32-5 4 5-39 6Z"/>
+</g>

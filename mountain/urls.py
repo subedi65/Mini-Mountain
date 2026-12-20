@@ -1,4 +1,20 @@
-from django.urls import path
+from django.urls import path, register_converter
+
+
+class RecordId:
+    regex = r"[1-9][0-9]{0,18}"
+
+    def to_python(self, value):
+        number = int(value)
+        if number >= 2**63:
+            raise ValueError()
+        return number
+
+    def to_url(self, value):
+        return str(value)
+
+
+register_converter(RecordId, "record")
 from django.contrib import admin
 from django.contrib.auth.views import LogoutView
 from school.academics import academics, cards
@@ -17,16 +33,16 @@ urlpatterns = [
     for area in ["library", "transport", "inventory"]
 ] + [
     path("exams/", academics),
-    path("exams/<int:pk>/", academics),
-    path("exams/<int:pk>/<str:kind>/", cards),
+    path("exams/<record:pk>/", academics),
+    path("exams/<record:pk>/<str:kind>/", cards),
     path("registry/", registry),
-    path("registry/<int:pk>/", registry),
-    path("review/<int:pk>/", workflow),
-    path("history/<int:pk>/", history_csv),
+    path("registry/<record:pk>/", registry),
+    path("review/<record:pk>/", workflow),
+    path("history/<record:pk>/", history_csv),
     path("roll/", roll),
     path("personnel/", personnel),
     path("accounts/", security.accounts),
-    path("accounts/<int:pk>/", security.accounts),
+    path("accounts/<record:pk>/", security.accounts),
     path("factor/", security.factor),
     path("password/", security.Change.as_view()),
     path("reset/", security.Reset.as_view()),
@@ -36,18 +52,18 @@ urlpatterns = [
         name="password_reset_confirm",
     ),
     path("health/", security.health),
-    path("photo/<int:pk>/", photo),
+    path("photo/<record:pk>/", photo),
     path("books/", books),
     path("finance/", statement),
     path("language/", language),
     path("", home),
-    path("page/<int:pk>/", home),
+    path("page/<record:pk>/", home),
     path("login/", Login.as_view()),
     path("logout/", LogoutView.as_view()),
     path("manage/", admin.site.urls),
     path("desk/", desk),
-    path("desk/<int:pk>/", desk),
-    path("desk/<int:pk>/receipt/<int:receipt>/", desk),
+    path("desk/<record:pk>/", desk),
+    path("desk/<record:pk>/receipt/<record:receipt>/", desk),
 ]
 
 # Serve bundled admin CSS/JS only for the loopback demo with DEBUG disabled.

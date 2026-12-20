@@ -1,0 +1,17 @@
+{% load labels %}
+<div class="metrics">
+  <div><small>{% label "Students" %}</small><strong>{{ total }}</strong></div>
+  <div><small>{% label "Net collections · NPR" %}</small><strong>{{ income|floatformat:"2g" }}</strong></div>
+  <div><small>{% label "Outstanding · NPR" %}</small><strong>{{ outstanding|floatformat:"2g" }}</strong></div>
+  <div><small>{% label "Expenses · NPR" %}</small><strong>{{ expenses|floatformat:"2g" }}</strong></div>
+</div>
+{% if ranking %}
+<article class="card chart">
+  <div class="row"><h2>{% label "Largest outstanding balances by class" %}</h2><a href="/finance/">{% label "Statements & cash" %} →</a></div>
+  {% for level,amount in ranking %}<div class="trend classbar"><strong>{{ level }}</strong><meter aria-label="{{ level }}" max="{{ maximum|floatformat:'2u' }}" value="{{ amount|floatformat:'2u' }}"></meter><span>{{ amount|npr }}</span></div>{% endfor %}
+</article>
+{% endif %}
+<details><summary>{% label "Daily ledger totals & enrollment" %}</summary>
+  {% for row in daily %}<p>{% label row.kind %} · {{ row.net|npr }}</p>{% empty %}<p>{% label "No postings" %}</p>{% endfor %}
+  {% for room in bars %}<div class="trend classbar"><span>{{ room }}</span><meter aria-label="{{ room }}" max="{{ largest_class }}" value="{{ room.n }}"></meter> {{ room.n }}</div>{% endfor %}
+</details>

@@ -74,9 +74,9 @@ def roll(request):
     summary = [(state, counts[state]) for state in STATES]
     states = STATES
     leave = set(
-        Leave.objects.filter(approved=True, date=selected).values_list(
-            "child_id", flat=True
-        )
+        Leave.objects.filter(
+            approved=True, date=selected, child_id__in=[e.student_id for e in roster]
+        ).values_list("child_id", flat=True)
     )
     with transaction.atomic():
         current = {

@@ -78,3 +78,33 @@ def branding(request):
             )
         ),
     }
+
+
+def render_facts(page, language):
+    # Only replace the original placeholder prose in memory. Preserve editorial copy.
+    from .models import Bus
+
+    defaults = {
+        8: (
+            "Explore a fictional team of 36 educators and four leadership and office roles in the demo.",
+            "नमुनामा ३६ शिक्षक र कार्यालय तथा नेतृत्वका चार काल्पनिक भूमिका छन्।",
+        ),
+        9: (
+            "Sample facilities include a reading room, computer lab and two bus routes.",
+            "नमुना सुविधामा वाचनालय, कम्प्युटर प्रयोगशाला र दुई बस मार्ग छन्।",
+        ),
+    }
+    descriptions = {
+        8: (
+            "Meet the teaching team through our classroom programmes.",
+            "कक्षाका कार्यक्रममार्फत हाम्रो शिक्षक टोलीसँग परिचित हुनुहोस्।",
+        ),
+        9: (
+            "Our sample facilities include a reading room and a computer lab.",
+            "नमुना सुविधामा वाचनालय र कम्प्युटर प्रयोगशाला छन्।",
+        ),
+    }
+    if page.body in defaults[page.pk]:
+        page.body = descriptions[page.pk][int(language == "ne")]
+    if page.pk == 9:
+        page.buses = Bus.objects.count()

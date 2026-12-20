@@ -22,7 +22,7 @@ def overview(user, roles, assigned, today):
             ),
             (
                 "Active classes",
-                Enrollment.objects.filter(current=True)
+                Enrollment.objects.filter(current=True, student__status="Active")
                 .values("room")
                 .distinct()
                 .count(),
@@ -31,7 +31,7 @@ def overview(user, roles, assigned, today):
             (
                 "Transport",
                 Enrollment.objects.filter(
-                    current=True, student__bus__isnull=False
+                    current=True, student__status="Active", student__bus__isnull=False
                 ).count(),
                 "/transport/",
             ),
@@ -85,29 +85,49 @@ def overview(user, roles, assigned, today):
 
 
 def family_overview(user):
-    children = family(user)
+    from django.db.models import OuterRef, Subquery, Prefetch
+    from .models import HELD
+
+    # Use one row per linked pupil. The number of round trips stays constant.
+    days = Attendance.objects.filter(enrollment=OuterRef("pk")).order_by("-date")
+    notes = Message.objects.filter(enrollment=OuterRef("pk")).order_by("-pk")
+    tasks = Lesson.objects.filter(subject__room=OuterRef("room_id")).order_by(
+        "-date", "-pk"
+    )
     cards = []
-    for enrollment in Enrollment.objects.filter(
-        current=True, student__in=children
-    ).select_related("student", "room"):
-        student = enrollment.student
-        days = (
-            Attendance.objects.filter(enrollment=enrollment).order_by("-date").first()
+    rows = (
+        Enrollment.objects.filter(current=True, student__in=family(user))
+        .select_related("student", "room")
+        .annotate(
+            latest_day=Subquery(days.values("pk")[:1]),
+            latest_note=Subquery(notes.values("body")[:1]),
+            activity=Subquery(tasks.values("name")[:1]),
+            activity_type=Subquery(tasks.values("kind")[:1]),
+            published=Count("result", filter=Q(result__approved__isnull=False)),
         )
+        .prefetch_related(
+            Prefetch(
+                "student__entry_set",
+                queryset=Entry.objects.exclude(kind__in=HELD).only(
+                    "student_id", "amount", "kind"
+                ),
+            )
+        )
+        .order_by("student_id")
+    )
+    attendance = Attendance.objects.in_bulk(
+        [e.latest_day for e in rows if e.latest_day]
+    )
+    for row in rows:
         cards.append(
             dict(
-                child=student,
-                room=enrollment.room,
-                attendance=days,
-                count=Result.objects.filter(
-                    enrollment=enrollment, approved__isnull=False
-                ).count(),
-                message=Message.objects.filter(enrollment=enrollment)
-                .order_by("-id")
-                .first(),
-                homework=Lesson.objects.filter(subject__room=enrollment.room)
-                .order_by("-date")
-                .first(),
+                child=row.student,
+                room=row.room,
+                attendance=attendance.get(row.latest_day),
+                count=row.published,
+                message=row.latest_note,
+                homework=row.activity,
+                kind=row.activity_type,
             )
         )
     return cards

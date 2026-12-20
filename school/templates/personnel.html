@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% block content %}
-<a href="/desk/">← Dashboard</a><h1>Staff & payroll</h1>
+<h1>Staff & payroll</h1>
 <form class="row"><label>Day, month or year <input name="period" value="{{ period }}"></label><button>Show</button><button name="export" value="1">CSV</button></form>
 {% if 'admin' in roles %}<p><a href="/manage/school/staffday/">Record attendance</a> · <a href="/manage/school/leave/">Review leave</a> · <a href="/registry/">Employment records</a></p>{% endif %}
 {% if cash %}<details {% if pay.errors %}open{% endif %}><summary>Issue monthly pay</summary><form method="post" data-confirm>{% csrf_token %}{{ pay.as_p }}<button>Record salary</button></form></details>{% endif %}

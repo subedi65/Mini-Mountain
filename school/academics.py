@@ -75,6 +75,9 @@ def academics(request, pk=None):
         room = request.GET.get("room")
         if room and room.isdecimal() and len(room) < 10:
             exams = exams.filter(subject__room_id=room)
+        from django.core.paginator import Paginator
+
+        exams = Paginator(exams, 24).get_page(request.GET.get("p"))
         return render(request, "academics.html", locals())
     exam = get_object_or_404(exams, pk=pk)
     room = exam.subject.room

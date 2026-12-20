@@ -1,9 +1,9 @@
 {% extends 'base.html' %}{% block content %}
-<a href="/desk/">← Dashboard</a>
+
 {% if factor %}<h1>Authenticator</h1><article class="card">{% if not enabled %}<p>Scan privately with your authenticator app. Keep access to your device.</p><img style="max-width:100%" alt="Authenticator setup QR" src="data:image/png;base64,{{ qr }}">{% endif %}
 <form method="post">{% csrf_token %}<label>Current password <input name="password" type="password" required></label><label>Fresh code <input name="code" inputmode="numeric" required></label><button>{{ enabled|yesno:"Disable,Enable" }} two-step login</button></form></article>
 {% elif person %}<h1>{{ person }}</h1><form method="post" class="card" data-confirm>{% csrf_token %}{{ form.as_p }}<button>Save and revoke sessions</button></form>
 {% else %}<h1>Account access</h1><details {% if create.errors %}open{% endif %}><summary>New account</summary><form method="post">{% csrf_token %}{{ create.as_p }}<button>Create inactive account</button></form></details><form class="row"><input name="q" aria-label="Username" placeholder="Username" value="{{ q }}"><button>Search</button></form>
-<article class="card">{% for person in rows %}<p><a href="/accounts/{{ person.pk }}/">{{ person }}</a> · {{ person.groups.all|join:", " }} · {{ person.is_active|yesno:"Active,Inactive" }}</p>{% endfor %}
+<article class="card">{% for person in rows %}<p><a href="/accounts/{{ person.pk }}/">#{{ person.pk }} · {{ person }}</a> · {{ person.groups.all|join:", " }} · {{ person.is_active|yesno:"Active,Inactive" }}</p>{% endfor %}
 {% if rows.has_previous %}<a href="?q={{ q|urlencode }}&p={{ rows.previous_page_number }}">Previous</a>{% endif %} {{ rows.number }}/{{ rows.paginator.num_pages }} {% if rows.has_next %}<a href="?q={{ q|urlencode }}&p={{ rows.next_page_number }}">Next</a>{% endif %}</article>
 <details><summary>Security events</summary>{% for event in events %}<p>{{ event.created }} · {{ event.username }} · {{ event.event }}</p>{% endfor %}</details>{% endif %}{% endblock %}
