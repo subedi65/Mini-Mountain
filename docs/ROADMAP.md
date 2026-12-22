@@ -1,7 +1,17 @@
-# Next milestone — controlled pilot rehearsal
+# Roadmap
 
-1. **Rehearse the production database.** Use an isolated PostgreSQL instance with synthetic data. Run migrations, check constraints and trigger behavior, import a protected copy, reconcile the ledger, simulate simultaneous staff activity, measure lock waits and restore a PostgreSQL backup. Separate application, migration and billing identities.
-2. **Review operating controls.** Require shared throttling, protected OTP storage, an independently authorized lost-device process, encrypted backups and an audited role-change review. Validate HTTPS, HSTS readiness, proxy trust, static assets and mail delivery in isolation.
-3. **Validate the books.** Have a qualified accountant review opening balances, credit classification, cash variances, salary deductions and statutory obligations. Add versioned roster and eligibility snapshots, per-invoice allocation events, bank reconciliation and explicit externally issued transaction IDs.
-4. **Refine school workflows.** Add persistent term identifiers, structured preschool domains, explicit progression overrides and a calendar for timetable exceptions. Review actual bus runs and pickup windows. Expand stock custody, outstanding loan follow-up and notifications.
-5. **Run usability checks.** Review Nepali terminology with a native speaker, print on school hardware with fictional data, test screen-reader navigation and observe users on low-bandwidth phones. Keep deployment and real records outside the rehearsal.
+## Completed through Phase 4
+
+Django 5.2 local demonstration, seven roles, opt-in billing, posting pairs, approval and assessment workflows, scoped office services, dated eligibility, stored allocation evidence, isolated PostgreSQL migration and recovery, browser review and observed local performance. See [FEATURE_MATRIX.md](FEATURE_MATRIX.md) for per-feature scope.
+
+## Next milestone • supervised synthetic pilot
+
+1. Run the eleven exercises with a school accountant, teacher, principal and parent using separate synthetic accounts. Record errors, task times and confusing labels. Validate physical printing, Nepali terminology, assistive technology and low-bandwidth mobile use.
+2. Build the local Compose environment on an approved machine. Verify persistent secrets, isolated services, separate application and backup identities, crash recovery, database lock waits, sustained staff traffic and a timed encrypted restore drill.
+3. Obtain policy review of cash handling, chart mappings, aid evidence, period changes, bank matching, staff permissions and historical exceptions. Plan schedule revisions and externally issued payment identifiers.
+4. Add persistent term identifiers, structured preschool domains, documented promotion overrides and timetable exceptions. Review actual pickup and vehicle capacity rules before any use with real records.
+5. Resolve the remaining security and operational gates in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Keep hosting, payment providers, messaging, AI and real records out of this milestone.
+
+## Later options
+
+Multi-school isolation, mobile clients, integrations, OCR, voice assistance, AI tools, automated reports, stock custody, loan follow-up and live transport tracking require separate product decisions and authorization.

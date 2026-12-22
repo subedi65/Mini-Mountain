@@ -4,10 +4,9 @@ Independent **Mini Mountain English Secondary School** prototype for Bharadashi-
 
 ## Open the prepared demo
 
-The local database has already been migrated and populated. In a terminal run
+The local database has already been migrated and populated. From the project root in a private terminal run
 
 ```sh
-cd /Users/abc/Desktop/FInal_Receipe_Project/Mini_Mountain
 pbcopy < .local-demo-admin
 sh mm runserver 127.0.0.1:8000 --noreload
 ```
@@ -58,7 +57,7 @@ The demo access upgrade changes only named demo accounts still matching the old 
 
 ## Billing and data
 
-A fee starts recurring only after an administrator sets **Starts**. The worker is optional. Run `sh mm billing_worker` in a separate terminal. It checks once per Kathmandu day, retries failed work and runs only while the process is alive. For a manual run use `sh mm bill`. Avoid backdating without checking the current roster. See [financial rules](docs/DATABASE.md).
+A fee starts recurring only after an administrator sets **Starts**. The worker is optional. Run `sh mm billing_worker` in a separate terminal. It checks once per Kathmandu day, retries failed work and runs only while the process is alive. For a manual run use `sh mm bill`. A backdated bill uses dated eligibility. Earlier months require recorded history. See the [operator guide](docs/USER_MANUAL.md). See [financial rules](docs/DATABASE.md).
 
 Bulk registration accepts UTF-8 CSV with header `name,guardian,room_id,roll`. The guardian column uses a parent username. Use Registry & staff or `sh mm import_students file.csv`. The roster display export has additional fields.
 
@@ -71,7 +70,18 @@ sh mm check
 sh mm makemigrations --check --dry-run
 sh mm test
 MM_DISK_TESTS=1 sh mm test school school.browser school.loadcheck
+sh mm check_journal
 sh mm verify_backup
 ```
 
 The combined test needs Google Chrome and permission to bind a temporary local server. [Test results](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [progress](docs/PROGRESS.md) and [roadmap](docs/ROADMAP.md) describe the limits of this local pilot. No external deployment, payment gateway, GPS service or AI integration is enabled.
+
+## Phase 4 • local pilot preparation
+
+Django 5.2 continues as a single modular application. The prepared working database remains SQLite. An isolated migration, contention test and full PostgreSQL archive restore have passed. The development server stays on loopback. Docker Compose has been prepared but has not run on this machine.
+
+- Start with the [user manual](docs/USER_MANUAL.md) and [pilot readiness assessment](docs/PILOT_READINESS.md).
+- Review the [feature matrix](docs/FEATURE_MATRIX.md), [technical review](docs/REVIEW.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).
+- For operators, see [infrastructure and backups](docs/DEPLOYMENT.md), [security](docs/SECURITY.md) and [release checklist](docs/RELEASE_CHECKLIST.md).
+
+Public Git history contains source and documentation only. Keep demo credentials, databases, archives, exported records and browser captures private. No real-school approval, deployment or statutory accounting certification is represented.

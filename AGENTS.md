@@ -11,3 +11,10 @@ Phase 3 additions
 - Run MM_DISK_TESTS=1 sh mm test school school.browser school.loadcheck for combined browser and contention verification. Report observed timings separately from deployment capacity.
 - Preserve the database guards in migration 0019. Recheck triggers after any SQLite table rebuild. Keep approval decisions independent and revisions invisible to families until publication.
 - Use the seven separate local demo credentials. Never print secrets in tool output. Keep temporary mail and browser artifacts private. Preserve user-authored changes and leave unrelated files alone.
+
+## Phase 4 maintenance
+
+- Keep the demonstration database separate from disposable PostgreSQL and Compose instances. Follow docs/DEPLOYMENT.md for private-socket rehearsals. Never aim tests at a live service.
+- Preserve migration 0021 guards and Allocation evidence. Run sh mm check_journal after changes to postings, replay, billing or chart mappings. Compare the original school tables and financial totals after any migration.
+- Save browser captures only in an ignored, owner-only directory such as .local-qa. Preserve the independent demonstration notice. Document findings and limitations in docs/TESTING.md and docs/FEATURE_MATRIX.md.
+- Use regular fast-forward Git updates only when authorized. Verify the target, outgoing history, private-file exclusions and remote commit. Keep integrations off and development servers on loopback.

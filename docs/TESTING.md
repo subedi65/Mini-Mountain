@@ -1,46 +1,50 @@
-# Verification
+# Phase 4 verification
 
-From the prepared workspace with Google Chrome installed, run
+Measured on the local Apple Silicon development machine on 20 December 2026. Django 5.2, Python 3.13, deterministic synthetic data, 1,000 pupils. Final application tree at ee257a5. Test databases are disposable. The counts overlap.
 
-```sh
-sh mm check
-sh mm makemigrations --check --dry-run
-sh mm test
-MM_DISK_TESTS=1 sh mm test school school.browser school.loadcheck
-sh mm verify_backup
-```
-
-## Recorded Phase 3 run
-
-The combined command passed 55 tests in 20.757 seconds. This includes the browser scenario and one file-backed concurrency rehearsal. The other 53 tests run under normal Django discovery. No pending model differences or Django system-check issues were reported in demo mode.
-
-The first combined rehearsal revealed sequence counters persisting between the Chrome and concurrency fixtures. Both isolated transaction test cases now request sequence resets before setup. No reset was run on the workspace database.
-
-| Role | Dashboard queries | Warm request median, ms |
+| Run | Passed | Django elapsed |
 |---|---:|---:|
-| Parent | 25 | 6.8 |
-| Student | 20 | 5.8 |
-| Teacher | 21 | 7.3 |
-| Principal | 20 | 4.4 |
-| Accountant | 27 | 34.1 |
-| Founder | 21 | 32.0 |
-| Administrator | 26 | 48.7 |
+| `sh mm test` | 74 | 11.252 s |
+| `sh mm test school school.browser` | 75 | 20.444 s |
+| `MM_DISK_TESTS=1 MM_CAPTURE=.local-qa sh mm test school school.browser school.loadcheck` | 76 | 27.080 s |
+| PostgreSQL 16.2, `scripts/rehearse.py --test` | 75 | 21.466 s |
 
-Each role used a distinct authenticated Django test client. The query count was taken on a separate warm-up request. Medians cover three sequential requests per role. Three additional synchronized rounds of seven clients returned 21 successful responses in the range 70.6–254.4 ms per request. Tests used 1,000 pupils on the development machine. These are server-side Django timings without a network, proxy, password login, browser paint or simulated mobile link.
+The PostgreSQL duration covers the Django tests, excluding initialization, migration and backup time. Use the same binary directory for all PostgreSQL tools, as documented in [DEPLOYMENT.md](DEPLOYMENT.md). The PostgreSQL suite runs school and school.loadcheck. Chrome used SQLite. Create the optional ignored screenshot directory with `mkdir -m 700 .local-qa` if it does not exist. Omit MM_CAPTURE to run without saving screens.
 
-Separate concurrent pairs attempted one identical payment reference, one identical marks row and one daily scheduled job. Each created one logical result. The job created a class batch once. SQLite IMMEDIATE transactions serialize writers. This demonstration does not quantify PostgreSQL behavior, sustained demand, horizontal scaling or safe production capacity.
+## Observed dashboard timings
 
-## Coverage
+Each role used a distinct authenticated Django test client. One separate request counted SQL queries. The elapsed columns are medians of three subsequent sequential GET requests to /desk/ per role. Both backends had the same query counts.
 
-- tests.py exercises the original end-to-end Django client workflow and access boundaries, including staged result review.
-- test_finance.py covers rates, targeted payments and advances, refunds, reversals, aid, duplicates, approval boundaries, final record guards, rollback, period closing, reporting and receipts.
-- test_academics.py covers mark limits, batch rollback, teacher scope, class cards, grade thresholds, developmental feedback, publication, rejected corrections and overlapping slots.
-- test_registry.py, test_operations.py and test_security.py cover CSV injection and validation, enrollment changes, payroll, attendance edits, capacity, stock, loans, role management, temporary access, reset links, OTP replay, throttling and cross-family URLs and writes.
-- test_content.py covers publication, image re-encoding and rejection, enquiries, local mail and supplemental guardian links.
-- test_calendar.py checks every BS month start from 1975 through 2100, plus days 2 and 28 onward, selected invalid inputs, and Devanagari digits. These are library consistency and round-trip tests, not independent calendar certification.
-- browser.py checks all seven role dashboards and the homepage plus 17 published pages at 390, 768 and 1280 pixels. It checks key office routes and intercepts the print action before generating PDFs for a receipt, invoice, individual report and class reports and admit cards. This is a print smoke test. For private screenshots set MM_CAPTURE to an existing ignored directory.
-- verify_backup restores a temporary snapshot and compares dumps and SQLite checks. restore_copy was also exercised against a retained pre-upgrade snapshot.
+| Role | SQL queries | SQLite ms | PostgreSQL ms |
+|---|---:|---:|---:|
+| Parent | 13 | 3.9 | 6.3 |
+| Student | 13 | 3.7 | 6.0 |
+| Teacher | 22 | 6.0 | 7.4 |
+| Principal | 20 | 4.1 | 5.3 |
+| Accountant | 27 | 20.6 | 17.6 |
+| Founder | 19 | 16.9 | 11.3 |
+| Administrator | 25 | 15.1 | 13.6 |
 
-Unverified areas include physical printing, a screen reader review, long-running worker restart behavior, PostgreSQL migration execution, a public host, SMTP delivery and real-school policy or language acceptance.
+Three synchronized rounds sent all seven dashboard requests concurrently, with separate connections per thread. All 21 responses per backend returned 200. Individual elapsed times ranged from 54.0 to 174.5 ms for file-backed SQLite and from 24.2 to 67.8 ms for local PostgreSQL. These timings include Django middleware, database access and template rendering. They exclude network, login, browser rendering, proxy and mobile connectivity. No sustained capacity, database lock duration, percentile SLA or production throughput was established.
 
-A final loopback-only run using the prepared database returned HTTP 200 for the health check, homepage, login page, admissions page and bundled admin stylesheet. The process was stopped. All seven distinct private demo credential files matched their corresponding database hashes without printing any secret.
+The first Phase 4 SQLite measurement had 25 parent queries, 20 student queries and a 46.7 ms median for admin. Batch loading eliminated the per-child query pattern. The new directory prefetch adds one teacher query for class and roll. Removing the 1,000-option guardian list and reading only needed financial columns reduced rendering work. Ledger scans, history replay, account pickers and journal serialization are remaining costs. Variations between short runs prevent attributing exact time savings to one change.
+
+## Integrity and operational checks
+
+- Both backends ran paired concurrent attempts for one payment reference, one pupil assessment, one scheduled billing batch and two refunds of NPR 75 against a single NPR 107.52 payment. Exactly one payment, one marks row, one class batch and one refund committed. The test journal reconciled at 2,950 postings, 1,075 allocation movements and NPR 4,660,182.52 per side.
+- Before both schema changes, `sh mm verify_backup --keep` produced protected SQLite snapshots. Afterward `sh mm verify_backup` performed an independent online restore, dump comparison, integrity and foreign-key checks. Comparing original school tables to the first snapshot with EXCEPT found all 14,462 original records intact. All 32 protective SQLite triggers were present.
+- `sh mm check_journal` verified the prepared database with 2,910 entries, 1,073 reconstructed allocations and NPR 4,603,000.00 per side. Signed journal total was NPR 1,540,000.00. These are journal totals, not a cash balance or revenue statement.
+- PostgreSQL loaded 17,578 serialized objects. Source copy, migrated database and restored custom archive matched counts across 46 transferred tables, per-kind signed and absolute paisa, and voucher pair totals. Constraints were validated. Protected journal updates failed and rolled back on both databases. The server stopped after verification. The first run had sequence-dependent test failures. A test-only fixture reset fixed them.
+- SQLite SUM produced a tiny floating-point residue during a refund and reversal test. Sums now use individual Decimal values. The reversal must cancel exactly.
+- `sh mm check`, migration drift check, Nepali catalog compilation and Gunicorn configuration parsing passed. A temporary production settings check reported security.W004 for unset HSTS. Seven distinct private credential files matched the demo account hashes without displaying values. The Compose YAML parsed. An engine was unavailable.
+- Chrome loaded the homepage, all 17 published pages and seven role dashboards at widths 390, 768 and 1280. It toggled the mobile menu and locale, searched by MM number with Nepali digits, opened office workflows and created in-memory PDFs for payment receipt, invoice, individual report, class reports and admit cards. Screenshots are local only. Print output on hardware, assistive technology and human interpretation remain open.
+
+## Evidence map
+
+Source-level coverage and work that still needs tests are listed in [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Run `sh mm makemigrations --check --dry-run` and `sh mm check_journal` with each release. Use only synthetic data. Browser, database and concurrency tests do not require resetting the user's database.
+
+## Confirmation on 22 December 2026
+
+Reran the combined SQLite, Chrome and contention suite on ee257a5 without recording new screenshots. All 76 tests passed in 26.917 seconds. The seven roles retained the query counts above. Sequential median dashboard times were 4.2 ms for parent, 4.0 for student, 6.3 for teacher, 4.2 for principal, 20.5 for accountant, 17.2 for founder and 15.2 for administrator. The 21 simultaneous requests ranged from 54.2 to 178.3 ms. These short runs vary with local load. The PostgreSQL results above are from the 20 December rehearsal.
+
+Repeated the SQLite restore, protection-trigger count, original-table comparison, journal check, migration drift check and catalog check. All passed. The local link check covered 19 Markdown documents and 31 internal links.

@@ -8,3 +8,7 @@ The second pilot adds opt-in periodic charges, traceable cash adjustments, class
 Demonstrate a traceable fee payment, independent adjustment, class attendance, approved result revision, family isolation and office operations using the same synthetic identities. Maintain optional charges and manual promotion decisions. Keep BLE and SEE entries explicitly internal. Do not connect external messaging, payments, AI, live GPS or real records.
 
 See DEMO.md for the eleven exercises. A successful rehearsal supports local evaluation only. Adoption requires independent accounting, school process, security, accessibility, privacy, language and deployment reviews.
+
+## Phase 4 acceptance
+
+Maintain the single-school, fictional-only environment. Require a repeatable recovery exercise, two-database correctness checks, independent financial approvals, dated eligibility evidence, invoice-level allocations, usable phone navigation, authorized family and staff views, and measured contention tests. The release remains a local pilot candidate. Review the evidence and dependencies in FEATURE_MATRIX.md, REVIEW.md and PILOT_READINESS.md.

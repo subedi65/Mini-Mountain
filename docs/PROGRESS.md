@@ -1,4 +1,19 @@
-# Phase 3 pilot status
+# Phase 4 • local evaluation status
+
+Approved Phase 3 baseline fb9c6b2 was fast-forwarded from 431f37a on GitHub. The source was inspected for credentials, secrets and private artifacts before each push. Continued the Django 5.2 modular monolith through migration 0021. No public deployment, real records, system-wide installations or external integrations. Billing schedules remain opt-in.
+
+| Milestone | Verified commit |
+|---|---|
+| PostgreSQL migration, restoration and environment separation | 79866e2 |
+| Historical billing, allocation evidence, progression and academic checks | 76b3b44 |
+| Portal, responsive design, localization and browser verification | a5a9171 |
+| Class roster performance and transport validation | ee257a5 |
+
+Final local results were 74 integration tests, 75 with Chrome, 76 with Chrome and concurrent clients and 75 on isolated PostgreSQL. All passed. The original 14,462 school records remain intact. The archive and migration comparison covered 46 transferred tables. The prepared 2,910-entry journal reconciled to NPR 4,603,000.00 on each side and NPR 1,540,000.00 signed. Detailed measurements and test boundaries are in [TESTING.md](TESTING.md).
+
+Next is a supervised fictional pilot with user observation, printer checks, native language review, Docker startup, protected backup storage and a sustained mixed-user run. HSTS remains pending HTTPS validation. See [PILOT_READINESS.md](PILOT_READINESS.md) and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+## Phase 3 history
 
 Approved baseline 1c588b3. The prepared workspace is a local, synthetic Django 5.2 demo. Migrations through 0019 have been applied and billing schedules remain opt-in. No public deployment or real records.
 
@@ -36,8 +51,12 @@ Migration 0021 retained all 14,462 original school rows and the 26 existing SQLi
 
 ## Phase 4 • portal review
 
-Chrome visited all 17 published pages, the homepage and seven role dashboards at 390, 768 and 1280 pixels. Screenshots were inspected locally in .local-qa and excluded from version control. Fixed the phone navigation wrap, school illustration alignment, duplicate breadcrumbs, per-child summary queries, misleading fixed public headcounts and the single-child leave display. Added current class and roll to directory results, status filters, MM-number search, examination pagination, clearer student actions, financial charts, compact identity printing and Nepali labels. New tests cover role-scoped searches, invalid route IDs, family query scaling, private mail and the final supported BS month. The latest standalone integration run passed 72 tests.
+Chrome visited all 17 published pages, the homepage and seven role dashboards at 390, 768 and 1280 pixels. Screenshots were inspected locally in .local-qa and excluded from version control. Fixed the phone navigation wrap, school illustration alignment, duplicate breadcrumbs, per-child summary queries, misleading fixed public headcounts and the single-child leave display. Added current class and roll to directory results, status filters, MM-number search, examination pagination, clearer student actions, financial charts, compact identity printing and Nepali labels. New tests cover role-scoped searches, invalid route IDs, family query scaling, private mail and the final supported BS month. The integration run at that checkpoint passed 72 tests.
 
 ## Phase 4 • class entry follow-up
 
 The bulk entry form now fetches rubrics once per class. Financial clearance queries restrict balances to the selected class. Added transport run validation and batch loading for stop and movement details. SQLite passed 74 standalone tests and 76 tests with Chrome and simultaneous writers. Existing data and migrations are unchanged.
+
+## Release verification • 22 December 2026
+
+The application tree remained at ee257a5. All 76 combined regression tests passed again in 26.917 seconds. The restored SQLite database, 32 protection triggers, 14,462 original school records and paired financial totals were rechecked. The feature matrix groups the original scope, later milestones and future options in 88 rows. Remaining gates include Docker execution, professional review, physical printing and field usability.

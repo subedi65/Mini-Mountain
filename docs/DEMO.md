@@ -42,3 +42,9 @@ As **admin**, choose a pupil → Update. Select a bus, a stop on its route and a
 As **founder**, inspect outstanding balances and open Ledger & approvals. Select YYYY-MM, then compare cashbook, all postings, trial balance, income statement and closing balance sheet. Select YYYY or YYYY-MM-DD for other reporting windows. Statements & cash shows monthly movement. Opening fixtures use the seed posting date.
 
 Only close a cash day on a disposable copy after all cash exercises. An accountant records counted net movement and a reason. Monthly closing and reopening belong to the founder. Reopening a month does not remove a daily cash close.
+
+## Phase 4 verification exercises
+
+Use Find a student with an MM number, including Nepali numerals. Filter by class and status and return through Clear filters. In the receipt, compare Allocation history before and after allocating an advance or approving a partial refund. Older movements are labelled Reconstructed. Verify another account cannot approve its own request. Open the same student's annual progress after publication. The system waits for four published numeric terminals per subject. A promotion keeps earlier results available in the published history export.
+
+For a backdated billing exercise use an expendable synthetic copy. Record a known revision using the procedure in USER_MANUAL.md. Compare an earlier period with a later one and run `sh mm check_journal`. Leave the original working database intact.
