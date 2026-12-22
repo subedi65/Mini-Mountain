@@ -6,7 +6,7 @@ class SchoolConfig(AppConfig):
     name = "school"
 
     def ready(self):
-        from . import billing_history
+        from . import billing_history, terms
         from django.db.models.signals import post_migrate
 
         post_migrate.connect(grant_office, sender=self)
@@ -21,6 +21,17 @@ def grant_office(**kwargs):
         Group.objects.get_or_create(name=role)
     group, _ = Group.objects.get_or_create(name="admin")
     for name in [
+        "termexam",
+        "weekday",
+        "calendarexception",
+        "domain",
+        "schedule",
+        "serviceperiod",
+        "statementgroup",
+        "crew",
+        "vehicledeadline",
+        "stationery",
+        "portrait",
         "fee",
         "exam",
         "room",

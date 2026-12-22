@@ -19,6 +19,7 @@ from django.contrib import admin
 from django.contrib.auth.views import LogoutView
 from school.academics import academics, cards
 from school.registry import registry
+from school.admissions import admissions
 from school.progress import workflow, history_csv
 from school.attendance import roll, personnel
 from school import security
@@ -35,6 +36,8 @@ urlpatterns = [
     path("exams/", academics),
     path("exams/<record:pk>/", academics),
     path("exams/<record:pk>/<str:kind>/", cards),
+    path("admissions/", admissions),
+    path("admissions/<record:pk>/", admissions),
     path("registry/", registry),
     path("registry/<record:pk>/", registry),
     path("review/<record:pk>/", workflow),

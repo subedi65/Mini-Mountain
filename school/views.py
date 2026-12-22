@@ -266,6 +266,12 @@ def desk(request, pk=None, receipt=None):
                 .order_by("-created")
             )
             add("Message", body=forms.CharField(widget=forms.Textarea, max_length=1000))
+        if principal and s.status == "Active":
+            add(
+                "Authorize",
+                destination=choice(rooms.exclude(pk=e.room_id)),
+                note=short(),
+            )
         if admin:
             if s.status == "Active":
                 add("Promote", **enroll)
@@ -330,6 +336,10 @@ def desk(request, pk=None, receipt=None):
                         ]
                     ]
                 ),
+                confirm_repeat=forms.BooleanField(
+                    required=False,
+                    label="Confirm a separate payment of the same amount today",
+                ),
                 targets=forms.ModelMultipleChoiceField(
                     s.entry_set.filter(kind="Invoice"),
                     required=False,
@@ -350,7 +360,13 @@ def desk(request, pk=None, receipt=None):
             add(
                 "Marks",
                 exam=choice(exams),
-                **fields(False),
+                draft=forms.BooleanField(required=False, label="Save draft"),
+                **fields(
+                    False,
+                    domains=Domain.objects.filter(active=True)
+                    if e.room.name.startswith(("Nursery", "LKG", "UKG"))
+                    else (),
+                ),
             )
         if family:
             siblings = pupils.exclude(pk=s.pk)
@@ -368,6 +384,13 @@ def desk(request, pk=None, receipt=None):
     else:
         from .dashboard import overview, family_overview
 
+        overdue = (
+            Loan.objects.filter(
+                Q(staff=user) | Q(student__in=pupils), returned=None, due__lt=today
+            )
+            .select_related("copy", "student")
+            .order_by("due")
+        )
         quick = overview(user, roles, assigned, today)
         if is_family:
             family_cards = family_overview(user)
@@ -554,6 +577,17 @@ def desk(request, pk=None, receipt=None):
                         )
                         Enrollment.objects.create(student=s, **d)
                         target = f"/desk/{s.pk}/"
+                    elif action == "Authorize":
+                        current = (
+                            Enrollment.objects.select_for_update()
+                            .filter(pk=e.pk, current=True, student__status="Active")
+                            .first()
+                        )
+                        if not current:
+                            raise ValueError("Check the current enrollment.")
+                        ProgressionPermit.objects.create(
+                            actor=user, enrollment=current, **d
+                        )
                     elif action == "Promote":
                         current = Student.objects.select_for_update().get(pk=s.pk)
                         if (
@@ -572,6 +606,9 @@ def desk(request, pk=None, receipt=None):
                             raise ValueError("Choose the current or a later session.")
                         if history.filter(room=destination).exists():
                             raise ValueError("Choose a new class.")
+                        from .progress import check_progression
+
+                        check_progression(e, destination, user)
                         history.filter(current=True).update(current=False)
                         Enrollment.objects.create(student=current, **d)
                         Audit.objects.create(
@@ -606,6 +643,24 @@ def desk(request, pk=None, receipt=None):
                         count = bill(user, today)
                         messages.info(request, f"{count} invoices created.")
                     elif action in ("Expense", "Record"):
+                        repeat = d.pop("confirm_repeat", False)
+                        if d.get("kind") == "Payment":
+                            from .ledger import lock
+
+                            lock("journal")
+                            if (
+                                not repeat
+                                and s.entry_set.filter(
+                                    kind="Payment",
+                                    amount=-d["amount"],
+                                    created__date=today,
+                                )
+                                .exclude(reference=d["reference"].strip().upper())
+                                .exists()
+                            ):
+                                raise ValueError(
+                                    "Possible duplicate payment. Check today’s receipts and confirm a separate payment to continue."
+                                )
                         if action == "Expense":
                             d["kind"] = d.pop("category")
                         if "targets" in d:
@@ -619,6 +674,10 @@ def desk(request, pk=None, receipt=None):
                         if item.kind == "Payment":
                             target += f"receipt/{item.pk}/"
                     elif action == "Attendance":
+                        from .terms import working
+
+                        if not working(d["date"]):
+                            raise ValueError("School is closed on this date.")
                         Attendance.objects.create(
                             enrollment=e,
                             date=d["date"],
@@ -627,7 +686,10 @@ def desk(request, pk=None, receipt=None):
                     elif action == "Marks":
                         from .progress import record
 
+                        draft = d.pop("draft")
                         result = build(e, **d)
+                        if draft:
+                            result.stage = "Draft"
                         result.save()
                         record(result, user, "Initial marks")
                     Audit.objects.create(actor=user, action=f"{target} {action}")

@@ -70,7 +70,12 @@ def photo(request, pk):
 
 
 def branding(request):
+    from .models import Stationery
+
     return {
+        "stationery": Stationery.objects.first()
+        if request.user.is_authenticated
+        else None,
         "brand": Branding.objects.first(),
         "public_nav": set(
             Page.objects.filter(published=True, pk__in=[2, 3, 4]).values_list(

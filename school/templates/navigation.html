@@ -14,7 +14,7 @@
 {% if cash or founder or admin %}<a href="/books/">{% label "Ledger & approvals" %}</a><a href="/finance/">{% label "Statements & cash" %}</a>{% endif %}
 {% if founder or cash or principal or admin or "teacher" in roles %}<a href="/personnel/">{% label "Staff & payroll" %}</a>{% endif %}
 {% if admin or cash or principal %}<a href="/transport/">{% label "Transport" %}</a><a href="/library/">{% label "Library" %}</a><a href="/inventory/">{% label "Inventory" %}</a>{% endif %}
-{% if admin %}<a href="/accounts/">{% label "Accounts" %}</a><a href="/registry/">{% label "Registry & staff" %}</a><a href="/manage/">{% label "School settings" %}</a>{% endif %}
+{% if admin %}<a href="/admissions/">{% label "Admissions" %}</a><a href="/accounts/">{% label "Accounts" %}</a><a href="/registry/">{% label "Registry & staff" %}</a><a href="/manage/">{% label "School settings" %}</a>{% endif %}
 <hr><a href="/password/">{% label "Change password" %}</a>
 {% if admin or founder or cash or principal or "teacher" in roles %}<a href="/factor/">{% label "Authenticator" %}</a>{% endif %}
 </aside>

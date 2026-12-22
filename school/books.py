@@ -7,7 +7,7 @@ from django.shortcuts import redirect, render, get_object_or_404
 from django.utils import timezone
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Q, F
 from .models import Account, Entry, Request, PeriodEvent, Close, Audit
 from .ledger import totals, is_closed, lock
 from .finance import review
@@ -51,6 +51,19 @@ def books(request):
                 if decision in ["Close", "Reopen"] and len(period) == 7:
                     if bool(is_closed(period)) == (decision == "Close"):
                         raise ValueError("No change needed.")
+                    if decision == "Close":
+                        current = Entry.objects.filter(**filters)
+                        if unreconciled(current):
+                            raise ValueError("Reconcile cash days before closing.")
+                        if Close.objects.filter(**period_filter(period, "day")).exclude(
+                            counted=F("expected")
+                        ).exists() and not request.POST.get("acknowledge"):
+                            raise ValueError(
+                                "Review and acknowledge each daily variance."
+                            )
+                        trial = totals(current)
+                        if sum(d - c for d, c in trial.values()):
+                            raise ValueError("Trial balance mismatch.")
                     PeriodEvent.objects.create(
                         actor=request.user,
                         period=period,
@@ -91,12 +104,17 @@ def books(request):
 
         end = date.fromisoformat(period) + timedelta(days=1)
     closing = totals(through.filter(created__date__lt=end))
-    accounts = Account.objects.order_by("code")
+    from collections import defaultdict
+
+    headings = defaultdict(int)
+    accounts = Account.objects.select_related("statementgroup").order_by("code")
     income = expense = assets = liabilities = equity = turnover = 0
     for a in accounts:
         a.dr, a.cr = trial[a.pk]
         turnover += a.dr
         a.net = a.dr - a.cr
+        heading = getattr(getattr(a, "statementgroup", None), "heading", a.name)
+        headings[f"{a.category} · {heading}"] += a.net
         debit, credit = closing[a.pk]
         a.balance = debit - credit
         if a.category == "Income":
@@ -115,6 +133,8 @@ def books(request):
         "-day"
     )
     variance = sum(c.variance for c in reconciliation)
+    open_days = unreconciled(journal)
+    headings = dict(headings)
     mode = "all" if request.GET.get("mode") == "all" else "cash"
     if mode == "cash":
         journal = journal.filter(
@@ -127,3 +147,19 @@ def books(request):
         25,
     ).get_page(request.GET.get("p"))
     return render(request, "books.html", locals())
+
+
+def unreconciled(journal):
+    from .finance import CASH
+    from django.db.models.functions import TruncDate
+
+    cash = journal.filter(Q(kind__in=CASH) | Q(kind="Reversal", source__kind__in=CASH))
+    # Historical synthetic opening imports have no till session.
+    return (
+        cash.exclude(reference__startswith="S-", note="Synthetic opening records")
+        .annotate(day=TruncDate("created"))
+        .exclude(day__in=Close.objects.values("day"))
+        .values_list("day", flat=True)
+        .order_by("day")
+        .distinct()
+    )

@@ -76,7 +76,7 @@ CASH = ("Payment", "Refund", "Expense", "Salary", *HELD)
 
 def normalize(ref):
     ref = ref.strip().upper()
-    if ref.startswith(("I-", "REV-")):
+    if ref.startswith(("I-", "REV-", "S-")):
         raise ValueError("Reserved reference prefix.")
     return ref
 
@@ -230,6 +230,34 @@ def cutoff(first, bs):
     return last
 
 
+def policy_for(fee, first):
+    """The original fee remains the baseline until its first explicit revision."""
+    revision = max(
+        (r for r in fee.schedule_set.all() if r.effective <= first),
+        key=lambda r: r.effective,
+        default=None,
+    )
+    if revision:
+        revision.bs = fee.bs
+    return revision or fee
+
+
+def opted_in(fee, policy, first):
+    from .models import ServicePeriod
+
+    if not getattr(policy, "optional", False) and fee.name.strip().casefold() not in {
+        "computer",
+        "dance",
+        "singing",
+    }:
+        return None
+    return set(
+        ServicePeriod.objects.filter(
+            fee=fee, starts__lte=cutoff(first, fee.bs), ends__gte=first
+        ).values_list("student_id", flat=True)
+    )
+
+
 def in_schedule(fee, first):
     if not fee.starts:
         return True
@@ -318,7 +346,11 @@ def invoice(actor, s, fee, month):
     first = period_start(month)
     if month.startswith("BS ") != fee.bs:
         raise ValueError("Use the calendar configured for this fee.")
-    if not in_schedule(fee, first):
+    policy = policy_for(fee, first)
+    eligible = opted_in(fee, policy, first)
+    if eligible is not None and s.pk not in eligible:
+        raise ValueError("No service enrollment for this month.")
+    if not in_schedule(policy, first):
         raise ValueError("This month is outside the fee schedule.")
     pupils, households = roster(cutoff(first, fee.bs))
     return _charge(actor, fee, month, first, pupils.get(s.pk), households, False)
@@ -336,19 +368,30 @@ def bill(actor, day, scheduled=False, calendar=None):
     guard()
     count = 0
     rosters = {}
-    fees = Fee.objects.filter(starts__isnull=False).select_related("room")
+    from django.db.models import Q
+
+    fees = (
+        Fee.objects.filter(Q(starts__isnull=False) | Q(schedule__isnull=False))
+        .distinct()
+        .select_related("room")
+        .prefetch_related("schedule_set")
+    )
     if calendar is not None:
         fees = fees.filter(bs=calendar)
     for fee in fees:
         year, month, _ = month_parts(day, fee.bs)
         key = ("BS " if fee.bs else "") + f"{year:04}-{month:02}"
         first = period_start(key)
-        if not in_schedule(fee, first):
+        policy = policy_for(fee, first)
+        if not policy.starts or not in_schedule(policy, first):
             continue
+        eligible = opted_in(fee, policy, first)
         if first not in rosters:
             rosters[first] = roster(cutoff(first, fee.bs))
         pupils, households = rosters[first]
         for state in pupils.values():
+            if eligible is not None and state.student_id not in eligible:
+                continue
             if state.enrollment.room_id != fee.room_id:
                 continue
             if fee.name.strip().casefold() == "bus" and not state.bus_id:
@@ -377,9 +420,11 @@ def summarize(entries):
     return dict(totals), net
 
 
-def balances(student_ids=None):
+def balances(student_ids=None, as_of=None):
     amounts = defaultdict(Decimal)
     entries = Entry.objects.exclude(student=None).exclude(kind__in=HELD)
+    if as_of is not None:
+        entries = entries.filter(created__date__lte=as_of)
     if student_ids is not None:
         entries = entries.filter(student_id__in=student_ids)
     for student, amount in entries.values_list("student_id", "amount"):
@@ -414,6 +459,8 @@ def statement(request):
             try:
                 with transaction.atomic():
                     lock("journal")
+                    if is_closed(d["day"].strftime("%Y-%m")):
+                        raise ValueError("Reopen this month before reconciling.")
                     if d["day"] > today:
                         raise ValueError("Choose today or earlier.")
                     expected = summarize(Entry.objects.filter(created__date=d["day"]))[
@@ -450,7 +497,30 @@ def statement(request):
     totals, net = summarize(ledger)
     today_net = summarize(Entry.objects.filter(created__date=today))[1]
     closes = Close.objects.select_related("actor").order_by("-day")[:31]
-    due = balances()
+    from django.http import HttpResponseBadRequest
+
+    as_of = today
+    if request.GET.get("as_of"):
+        try:
+            as_of = SchoolDate().clean(request.GET["as_of"])
+            if as_of > today:
+                raise ValueError
+        except (forms.ValidationError, ValueError):
+            return HttpResponseBadRequest("Choose today or an earlier date.")
+    due = balances(as_of=as_of)
+    if request.GET.get("export") == "due":
+        if not (cash or "admin" in roles):
+            raise PermissionDenied
+        from .exports import export
+
+        return export(
+            "outstanding",
+            ["As of", "Pupil", "NPR"],
+            (
+                (as_of, pupil, due[pupil.pk])
+                for pupil in Student.objects.filter(pk__in=due).order_by("id")
+            ),
+        )
     outstanding = sum(due.values())
     if cash:
         expenses = ledger.filter(student=None).order_by("-pk")

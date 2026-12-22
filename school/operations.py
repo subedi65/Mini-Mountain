@@ -141,13 +141,27 @@ def resources(request, area):
         if editable
         else None
     )
+    from .custody import Custody, reconcile, balances
+    from .models import StockEvent
+
+    manage_stock = area == "inventory" and request.POST.get("action") == "custody"
+    if area == "inventory" and admin:
+        custody = Custody(request.POST if manage_stock else None)
+        if manage_stock:
+            form = Adjust()
     if request.method == "POST":
         if not editable:
             raise PermissionDenied
         try:
             with transaction.atomic():
                 lock("journal")
-                if area == "library" and request.POST.get("action") in (
+                if manage_stock:
+                    if not admin:
+                        raise PermissionDenied
+                    if not custody.is_valid():
+                        raise ValueError("Check the fields below.")
+                    reconcile(request.user, **custody.cleaned_data)
+                elif area == "library" and request.POST.get("action") in (
                     "Return",
                     "Renew",
                 ):
@@ -198,6 +212,18 @@ def resources(request, area):
             .select_related("entry")
             .prefetch_related("entry__adjustments")
         )
+        soon = today + timedelta(days=30)
+        if bus:
+            crew = bus.crew_set.all()
+            deadlines = bus.vehicledeadline_set.filter(
+                completed=None, due__lte=soon
+            ).order_by("due")
+            service = (
+                bus.transportlog_set.exclude(entry__adjustments__kind="Reversal")
+                .filter(next_service__isnull=False)
+                .order_by("-day", "-id")
+                .first()
+            )
         valid = [x for x in log if not x.entry.adjustments.all()]
         cost = sum(x.entry.amount for x in valid)
         litres = sum(x.litres for x in valid if x.kind == "Fuel")
@@ -266,6 +292,12 @@ def resources(request, area):
             Q(name__icontains=q)
             | Q(asset_code__icontains=q)
             | Q(department__icontains=q)
+        )
+        held = balances(records)
+        counts = (
+            StockEvent.objects.filter(item__in=records, kind="Count")
+            .select_related("actor", "item")
+            .order_by("-pk")[:20]
         )
         log = (
             Movement.objects.filter(**filters, item__in=records)

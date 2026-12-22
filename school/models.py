@@ -258,6 +258,18 @@ class Exam(Named):
         from .academic_models import conflict
 
         conflict(self)
+        from .terms import NAMES
+
+        if (
+            self.subject_id
+            and self.name in NAMES
+            and TermExam.objects.filter(
+                subject_id=self.subject_id, term__slot=NAMES.index(self.name) + 1
+            )
+            .exclude(exam_id=self.pk)
+            .exists()
+        ):
+            raise ValidationError("This subject already has an exam for that term.")
         if None not in (self.full, self.passing, self.internal_max, self.practical_max):
             if not self.full or self.written_max < 0 or self.passing > self.full:
                 raise ValidationError("Check total, pass and component marks.")
@@ -293,6 +305,7 @@ DEVELOPMENT = [(x, x) for x in ["Emerging", "Developing", "Independent"]]
 
 
 class Result(m.Model):
+    domains = m.JSONField(null=True, blank=True)
     stage = m.CharField(max_length=20, default="Submitted", db_index=True)
     proposed = m.JSONField(default=dict, blank=True)
     internal = m.PositiveSmallIntegerField(default=0)
@@ -569,3 +582,23 @@ class AttemptWindow(m.Model):
     key = m.CharField(primary_key=True, max_length=64)
     expires = m.DateTimeField(db_index=True)
     hits = m.PositiveIntegerField(default=0)
+
+
+from .pilot_models import (
+    AdmissionEvent,
+    Admission,
+    Term,
+    TermExam,
+    ProgressionPermit,
+    Weekday,
+    CalendarException,
+    Domain,
+    Schedule,
+    ServicePeriod,
+    StatementGroup,
+    Crew,
+    VehicleDeadline,
+    StockEvent,
+    Stationery,
+    Portrait,
+)

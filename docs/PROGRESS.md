@@ -60,3 +60,9 @@ The bulk entry form now fetches rubrics once per class. Financial clearance quer
 ## Release verification • 22 December 2026
 
 The application tree remained at ee257a5. All 76 combined regression tests passed again in 26.917 seconds. The restored SQLite database, 32 protection triggers, 14,462 original school records and paired financial totals were rechecked. The feature matrix groups the original scope, later milestones and future options in 88 rows. Remaining gates include Docker execution, professional review, physical printing and field usability.
+
+## Phase 5 • office workflows
+
+Migration 0022 retained all original columns and rows across 45 school tables. All 208 exams now link to permanent terms. SQLite has 48 protection triggers including the original 32. A protected pre-migration copy and post-migration restoration both passed. The working journal still contains 2,910 entries, 1,073 allocation changes and NPR 4,603,000 on each side.
+
+Added reviewed admissions, guardian linking, transactional billing, staff profile CSV, initial draft marks, preschool domains, calendars, progression permits, versioned schedules, optional enrollment, as-of balances, close checks, inventory counts, custody and portal reminders. The first office milestone passed 89 SQLite tests and 90 tests in the disposable PostgreSQL rehearsal. The remaining work includes browser review, encrypted backup scheduling, sustained simulation and automation.

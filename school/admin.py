@@ -64,7 +64,7 @@ class ExamAdmin(admin.ModelAdmin):
                 "practical_max",
             )
             if obj and obj.result_set.exists()
-            else ()
+            else (("subject",) if obj and hasattr(obj, "termexam") else ())
         )
 
 
@@ -89,9 +89,9 @@ class FeeAdmin(admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         return (
-            ("room", "name", "amount", "aid", "bs")
-            if obj and (obj.rate_set.exists() or obj.invoicebasis_set.exists())
-            else (("room", "name", "amount", "aid") if obj else ())
+            ("room", "name", "amount", "aid", "bs", "starts", "ends", "interval")
+            if obj
+            else ()
         )
 
 
@@ -174,3 +174,69 @@ class Inbox(admin.ModelAdmin):
                 send_mail(
                     "Mini Mountain · demo enquiry", obj.response, None, [obj.email]
                 )
+
+
+admin.site.register(
+    [
+        Weekday,
+        CalendarException,
+        Domain,
+        StatementGroup,
+        Crew,
+        VehicleDeadline,
+        Stationery,
+        Portrait,
+    ]
+)
+
+
+class AppendOnly(admin.ModelAdmin):
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TermExam)
+class TermAdmin(AppendOnly):
+    list_display = ("exam", "term", "subject")
+
+
+@admin.register(Schedule)
+class ScheduleAdminHistory(AppendOnly):
+    list_display = (
+        "fee",
+        "effective",
+        "starts",
+        "ends",
+        "interval",
+        "optional",
+        "reason",
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("fee__room")
+
+    def get_form(self, request, obj=None, **kwargs):
+        if request.method == "POST":
+            from .ledger import lock
+
+            lock("journal")
+        return super().get_form(request, obj, **kwargs)
+
+
+@admin.register(ServicePeriod)
+class ServiceAdmin(AppendOnly):
+    list_display = ("student", "fee", "starts", "ends", "reason")
+    search_fields = ("student__name", "fee__name")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("student", "fee__room")
+
+    def get_form(self, request, obj=None, **kwargs):
+        if request.method == "POST":
+            from .ledger import lock
+
+            lock("journal")
+        return super().get_form(request, obj, **kwargs)

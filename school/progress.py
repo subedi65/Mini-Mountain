@@ -20,6 +20,7 @@ def snapshot(r):
         practical=r.practical,
         feedback=r.feedback,
         development=r.development,
+        domains=r.domains,
     )
 
 
@@ -62,7 +63,19 @@ def workflow(request, pk):
         initial=result.proposed or snapshot(result),
     )
     if edit:
-        form.fields.update(fields(False))
+        from .academics import preschool
+        from .models import Domain
+
+        domains = (
+            list(Domain.objects.filter(active=True))
+            if preschool(result.enrollment.room)
+            else []
+        )
+        form.fields.update(fields(False, domains=domains))
+        for domain in domains:
+            form.initial[f"domain_{domain.pk}"] = (
+                form.initial.get("domains") or {}
+            ).get(domain.name, "")
     form.fields["note"] = forms.CharField(
         max_length=150, label="Review or correction reason"
     )
@@ -100,6 +113,7 @@ def workflow(request, pk):
                             "practical",
                             "development",
                             "feedback",
+                            "domains",
                         ):
                             setattr(result, attr, getattr(draft, attr))
                         result.proposed = {}
@@ -122,9 +136,11 @@ def annual(enrollment):
     room = enrollment.room
     subjects = set(room.subject_set.values_list("pk", flat=True))
     configured = list(
-        Exam.objects.filter(subject__room=room).values_list("subject_id", "name")
+        Exam.objects.filter(subject__room=room).values_list(
+            "subject_id", "termexam__term__slot"
+        )
     )
-    terms = {"First Terminal", "Second Terminal", "Third Terminal", "Final Terminal"}
+    terms = {1, 2, 3, 4}
     complete = bool(subjects) and all(
         {name for subject, name in configured if subject == pk} == terms
         for pk in subjects
@@ -166,7 +182,9 @@ def annual(enrollment):
         decision=("Eligible" if eligible else "Review")
         if ready
         else "Incomplete or developmental",
-        practice=enrollment.preparation_set.all(),
+        practice=Preparation.objects.filter(enrollment__student=enrollment.student)
+        .select_related("enrollment__room")
+        .order_by("-date"),
     )
 
 
@@ -178,12 +196,22 @@ def history_csv(request, pk):
     student = family_or_office(request.user, pk)
     rows = (
         Result.objects.filter(enrollment__student=student, approved__isnull=False)
-        .select_related("exam__subject__room")
+        .select_related("exam__subject__room", "exam__termexam")
         .order_by("exam__date")
     )
     return export(
         "history",
-        ["Class", "Exam", "Date", "Total", "Full", "Grade", "Feedback"],
+        [
+            "Class",
+            "Exam",
+            "Date",
+            "Total",
+            "Full",
+            "Grade",
+            "Feedback",
+            "Term ID",
+            "Domains",
+        ],
         (
             (
                 r.exam.subject.room,
@@ -193,7 +221,36 @@ def history_csv(request, pk):
                 r.exam.full,
                 r.grade,
                 r.feedback,
+                r.exam.termexam.term_id if hasattr(r.exam, "termexam") else "",
+                str(r.domains or ""),
             )
             for r in rows
         ),
     )
+
+
+def check_progression(enrollment, destination, actor):
+    """Preserve ordinary transfers. A grade jump or failed annual review needs sign-off."""
+    from .models import ProgressionPermit
+
+    grades = ["Nursery", "LKG", "UKG", *map(str, range(1, 11))]
+    before = enrollment.room.name.split()[0]
+    after = destination.name.split()[0]
+    jump = (
+        before in grades
+        and after in grades
+        and grades.index(after) - grades.index(before) not in (0, 1)
+    )
+    if jump or (before != after and annual(enrollment)["decision"] == "Review"):
+        permit = (
+            ProgressionPermit.objects.filter(
+                enrollment=enrollment, destination=destination
+            )
+            .exclude(actor=actor)
+            .first()
+        )
+        if not permit:
+            raise ValueError("A principal must authorize this progression exception.")
+        Audit.objects.create(
+            actor=actor, action=f"Applied progression permit {permit.pk}"
+        )

@@ -2,7 +2,7 @@
 <a href="/exams/{{ result.exam_id }}/">{{ result.exam }}</a> / Review
 <h1>{{ result.enrollment.student }}</h1><article class="card"><h2>{{ result.stage }}</h2>
 {% include "score.html" with r=result %}
-{% if result.proposed %}<h3>Proposed revision</h3><p>Written {{ result.proposed.marks }} · Internal {{ result.proposed.internal }} · Practical {{ result.proposed.practical }} · {{ result.proposed.development }} {{ result.proposed.feedback }}</p>{% endif %}
+{% if result.proposed %}<h3>Proposed revision</h3><p>Written {{ result.proposed.marks }} · Internal {{ result.proposed.internal }} · Practical {{ result.proposed.practical }} · {{ result.proposed.development }} {{ result.proposed.feedback }} {% for domain,level in result.proposed.domains.items %}{{ domain }} · {{ level }} {% endfor %}</p>{% endif %}
 {% if actions %}<form method="post" data-confirm>{% csrf_token %}{{ form.as_p }}{% for stage in actions %}<button name="stage" value="{{ stage }}">Move to {{ stage }}</button> {% endfor %}</form>{% endif %}</article>
 <h2>Revision history</h2>{% for item in events %}<article class="card">{{ item.created }} · {{ item.actor }} · {{ item.stage }}<p>{{ item.note }}</p><small>Written {{ item.data.marks }} · Internal {{ item.data.internal }} · Practical {{ item.data.practical }} · {{ item.data.development }} {{ item.data.feedback }}</small></article>{% empty %}Original demonstration result{% endfor %}
 {% endblock %}

@@ -48,3 +48,7 @@ Source-level coverage and work that still needs tests are listed in [FEATURE_MAT
 Reran the combined SQLite, Chrome and contention suite on ee257a5 without recording new screenshots. All 76 tests passed in 26.917 seconds. The seven roles retained the query counts above. Sequential median dashboard times were 4.2 ms for parent, 4.0 for student, 6.3 for teacher, 4.2 for principal, 20.5 for accountant, 17.2 for founder and 15.2 for administrator. The 21 simultaneous requests ranged from 54.2 to 178.3 ms. These short runs vary with local load. The PostgreSQL results above are from the 20 December rehearsal.
 
 Repeated the SQLite restore, protection-trigger count, original-table comparison, journal check, migration drift check and catalog check. All passed. The local link check covered 19 Markdown documents and 31 internal links.
+
+## Phase 5 office milestone
+
+The SQLite regression run passed 89 tests in 13.996 seconds. A private PostgreSQL rehearsal imported the masked snapshot and validated 62 tables through archive and restore. The 90 tests including contention passed in 24.368 seconds. New cases in school/test_phase5.py cover failed and repeated admission conversion, permissions, CSV rollback, term identity, initial drafts, publication of preschool domains, BLE and SEE practice, calendar overrides, grade jumps, duplicate receipts, billing restart, closed periods, custody, reminders and private documents. Times are specific to this host.

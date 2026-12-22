@@ -10,10 +10,14 @@ from .models import Exam, Result, Enrollment, Subject, Room, Audit, DEVELOPMENT,
 from .finance import balances
 
 
-def fields(required=True, *, rubrics=None):
+def preschool(room):
+    return room.name.startswith(("Nursery", "LKG", "UKG"))
+
+
+def fields(required=True, *, rubrics=None, domains=()):
     if rubrics is None:
         rubrics = Rubric.objects.all()
-    return dict(
+    items = dict(
         marks=forms.IntegerField(label="Written", required=required, min_value=0),
         internal=forms.IntegerField(required=False, min_value=0),
         practical=forms.IntegerField(required=False, min_value=0),
@@ -26,6 +30,14 @@ def fields(required=True, *, rubrics=None):
         feedback=forms.CharField(required=False, max_length=150),
     )
 
+    for domain in domains:
+        items[f"domain_{domain.pk}"] = forms.ChoiceField(
+            label=domain.name,
+            required=False,
+            choices=[("", "—")] + DEVELOPMENT + [(r.name, r.name) for r in rubrics],
+        )
+    return items
+
 
 def build(
     enrollment,
@@ -36,11 +48,23 @@ def build(
     development="",
     feedback="",
     existing=None,
+    domains=None,
+    **levels,
 ):
     if marks is None and not development:
         raise ValueError("Enter written marks or select development.")
     if development and not enrollment.room.name.startswith(("Nursery", "LKG", "UKG")):
         raise ValueError("Developmental assessments are for preschool.")
+    from .models import Domain
+
+    if levels:
+        domains = {
+            d.name: levels[f"domain_{d.pk}"]
+            for d in Domain.objects.filter(active=True)
+            if levels.get(f"domain_{d.pk}")
+        }
+    if domains and not development:
+        raise ValueError("Select an overall developmental level and add feedback.")
     internal, practical = internal or 0, practical or 0
     result = Result(
         enrollment=enrollment,
@@ -50,6 +74,7 @@ def build(
         practical=practical,
         development=development,
         feedback=feedback,
+        domains=domains or None,
     )
     try:
         if existing:
@@ -127,6 +152,11 @@ def academics(request, pk=None):
     )
     due = balances([e.student_id for e in roster]) if office else {}
     rubrics = list(Rubric.objects.all()) if teacher else []
+    from .models import Domain
+
+    domains = (
+        list(Domain.objects.filter(active=True)) if teacher and preschool(room) else []
+    )
     rows = []
     new = []
     invalid = False
@@ -137,7 +167,7 @@ def academics(request, pk=None):
             form = forms.Form(
                 request.POST if request.method == "POST" else None, prefix=str(e.pk)
             )
-            form.fields.update(fields(False, rubrics=rubrics))
+            form.fields.update(fields(False, rubrics=rubrics, domains=domains))
             from .locale import translate_form
 
             translate_form(form)
@@ -157,6 +187,10 @@ def academics(request, pk=None):
         if not invalid and new:
             try:
                 with transaction.atomic():
+                    draft = request.POST.get("save_as") == "Draft"
+                    if draft:
+                        for row in new:
+                            row.stage = "Draft"
                     Result.objects.bulk_create(new)
                     from .progress import record
 
@@ -164,9 +198,9 @@ def academics(request, pk=None):
                         record(pupil_result, request.user, "Initial marks")
                     Audit.objects.create(
                         actor=request.user,
-                        action=f"Exam {pk} submitted {[r.pk for r in new]}"[:150],
+                        action=f"Exam {pk} {new[0].stage} {[r.pk for r in new]}"[:150],
                     )
-                messages.success(request, f"{len(new)} submitted for review.")
+                messages.success(request, f"{len(new)} saved · {new[0].stage}")
                 return redirect(request.path)
             except IntegrityError:
                 invalid = True
@@ -187,7 +221,13 @@ def cards(request, pk, kind):
     exam = get_object_or_404(Exam, pk=pk)
     room = exam.subject.room
     exams = (
-        Exam.objects.filter(subject__room=room, name=exam.name)
+        Exam.objects.filter(
+            **(
+                {"termexam__term": exam.termexam.term}
+                if hasattr(exam, "termexam")
+                else {"pk": exam.pk}
+            )
+        )
         .select_related("subject")
         .order_by("date", "start")
     )

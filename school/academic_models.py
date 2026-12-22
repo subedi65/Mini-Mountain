@@ -51,6 +51,10 @@ class ClassSlot(m.Model):
 
 
 def conflict(item):
+    from .terms import working
+
+    if item.date and not working(item.date):
+        raise ValidationError("School is closed on this date.")
     if item.end and not item.start:
         raise ValidationError("Provide a start time.")
     if not item.start or not item.subject_id or not item.date:

@@ -17,8 +17,8 @@ def overview(user, roles, assigned, today):
         return [
             (
                 "Admissions",
-                Application.objects.filter(status="New").count(),
-                "/manage/school/application/",
+                Application.objects.filter(status="New", category="Admission").count(),
+                "/admissions/",
             ),
             (
                 "Active classes",

@@ -95,6 +95,10 @@ def roll(request):
             reason = request.POST.get("reason", "").strip()[:150]
             try:
                 with transaction.atomic():
+                    from .terms import working
+
+                    if not working(selected):
+                        raise ValueError("School is closed on this date.")
                     changed = 0
                     for e, prior, approved in rows:
                         value = request.POST.get(str(e.pk))

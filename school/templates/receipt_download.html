@@ -1,7 +1,7 @@
 {% load labels %}<!doctype html><html lang="{{ request.LANGUAGE_CODE }}"><meta charset="utf-8"><title>Mini Mountain #{{ item.pk }}</title>
 <style>body{font:18px/1.6 system-ui;color:#102b48;max-width:740px;margin:5% auto;padding:32px;border-top:6px solid #106960}</style>
-<h1>Mini Mountain · {% label item.kind %} #{{ item.pk }}</h1>
+<h1>{{ stationery.header|default:"Mini Mountain" }} · {% label item.kind %} #{{ item.pk }}</h1>
 <p>Independent demonstration · Bharadashi-06, Jhapa</p><h2>{{ s }}</h2><p>{{ item.created }} · {{ item.reference }}</p>
 <p>{{ item.note }}</p><strong>{{ item.amount|npr|cut:"-" }}</strong>
 {% include "allocation.html" %}
-{% for row in item.adjustments.all %}<p>{{ row.reference }} · {% label row.kind %} · {{ row.amount|npr }}</p>{% endfor %}<p>{{ item.actor }}</p></html>
+{% for row in item.adjustments.all %}<p>{{ row.reference }} · {% label row.kind %} · {{ row.amount|npr }}</p>{% endfor %}<p>{{ item.actor }}</p><p>{{ stationery.footer }}</p></html>

@@ -1,5 +1,6 @@
 {% load labels %}
 {% if quick %}<div class="shortcuts">{% for name,value,link in quick %}<a href="{{ link }}"><strong>{{ value }}</strong> {% label name %} <span aria-hidden="true">↗</span></a>{% endfor %}</div>{% endif %}
+{% if overdue %}<section class="card"><h2>{% label "Overdue library books" %}</h2>{% for loan in overdue %}<p>{{ loan.student|default:user }} · {{ loan.copy }} · {{ loan.due }} · {{ loan.due|bs }}</p>{% endfor %}</section>{% endif %}
 {% for card in family_cards %}
 <article class="card family">
 <div class="row"><a href="/desk/{{ card.child.pk }}/"><h2>{{ card.child }}</h2></a><span class="tag">{{ card.room }}</span></div>
