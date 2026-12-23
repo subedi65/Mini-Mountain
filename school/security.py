@@ -87,6 +87,8 @@ def failed(sender, credentials, **kwargs):
 
 def account_guard(get_response):
     def middleware(request):
+        if request.path_info == "/assets/school.css":
+            return get_response(request)
         if request.user.is_authenticated:
             profile = state(request.user)
             if (

@@ -24,7 +24,8 @@ from school.progress import workflow, history_csv
 from school.attendance import roll, personnel
 from school import security
 from school.operations import resources
-from school.content import photo
+from school.content import photo, stylesheet
+from school.search import search
 from school.books import books
 from school.finance import statement
 from school.views import home, desk, Login, language
@@ -33,6 +34,8 @@ urlpatterns = [
     path(area + "/", resources, {"area": area})
     for area in ["library", "transport", "inventory"]
 ] + [
+    path("assets/school.css", stylesheet),
+    path("search/", search),
     path("exams/", academics),
     path("exams/<record:pk>/", academics),
     path("exams/<record:pk>/<str:kind>/", cards),

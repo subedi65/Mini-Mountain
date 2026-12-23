@@ -128,6 +128,9 @@ def workflow(request, pk):
                 return redirect(request.path)
             except ValueError as exc:
                 form.add_error(None, str(exc))
+    from .locale import translate_form
+
+    translate_form(form)
     events = result.reviewlog_set.select_related("actor").order_by("-id")
     return render(request, "workflow.html", locals())
 

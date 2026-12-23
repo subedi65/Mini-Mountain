@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load labels %}{% block content %}
+<h1>{% label "Search" %}</h1>
+<form class="lookup" role="search"><label for="find">{% label "Enter a name, ID or keyword" %}</label>
+<div><input id="find" name="q" type="search" maxlength="80" value="{{ text }}" autofocus required><button>{% label "Search" %}</button></div></form>
+{% if text %}<p>{% label "Up to 12 matches per section" %}</p>
+<div class="grid">{% for label,items in groups %}<article class="card"><h2>{% label label %}</h2>{% for title,url in items %}<a class="match" href="{{ url }}">{{ title }}</a>{% endfor %}</article>{% empty %}<p class="card" role="status">{% label "No matches. Try a shorter search." %}</p>{% endfor %}</div>{% endif %}
+{% endblock %}

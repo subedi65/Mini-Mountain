@@ -17,7 +17,15 @@ class Browser(StaticLiveServerTestCase):
             if os.environ.get("MM_CAPTURE"):
                 from pathlib import Path
 
-                target = Path(os.environ["MM_CAPTURE"]) / (name + ".png")
+                root = Path(os.environ["MM_CAPTURE"])
+                if root.is_symlink() or not root.name.startswith(".local"):
+                    raise RuntimeError("Use an ignored .local capture folder.")
+                root.mkdir(mode=0o700, exist_ok=True)
+                if root.stat().st_mode & 0o077:
+                    raise RuntimeError("Use a private capture directory.")
+                target = root / (name + ".png")
+                if target.is_symlink():
+                    raise RuntimeError("Choose a local screenshot destination.")
                 page.screenshot(path=target)
                 target.chmod(0o600)
 
@@ -28,7 +36,7 @@ class Browser(StaticLiveServerTestCase):
         )
         self.assertEqual(len(public_ids), 17)
         with sync_playwright() as p:
-            browser = p.chromium.launch(channel="chrome")
+            browser = p.chromium.launch(channel=os.environ.get("MM_BROWSER", "chrome"))
             page = browser.new_page(viewport={"width": 390, "height": 844})
             errors = []
             page.on(
@@ -91,7 +99,12 @@ class Browser(StaticLiveServerTestCase):
                     capture(f"{role}-{width}")
                 page.locator("#toggle-nav").click()
                 self.assertTrue(page.locator("#menu").is_visible())
-                page.locator("#toggle-nav").click()
+                page.keyboard.press("Escape")
+                self.assertTrue(
+                    page.locator("#toggle-nav").evaluate(
+                        "(el)=>document.activeElement===el"
+                    )
+                )
                 self.assertFalse(page.locator("#menu").is_visible())
                 page.locator(".lang").click()
                 page.wait_for_selector('html[lang="ne"]')
@@ -99,8 +112,21 @@ class Browser(StaticLiveServerTestCase):
                 capture(f"{role}-ne")
                 page.locator(".lang").click()
                 page.wait_for_selector('html[lang="en"]')
+                page.emulate_media(color_scheme="dark")
+                capture(f"{role}-dark")
+                page.emulate_media(color_scheme="light")
+                visit("/search/")
+                page.locator("#find").fill("MM-१")
+                page.locator("#find").press("Enter")
+                page.wait_for_url("**/search/?q=*")
+                fits()
+                self.assertEqual(
+                    page.locator('a.match[href="/desk/1/"]').count(),
+                    int(role not in ("founder", "teacher")),
+                )
+                visit("/desk/")
                 if role == "parent":
-                    page.get_by_text("MM-1 ", exact=False).first.click()
+                    page.locator('.family a[href="/desk/1/"]').first.click()
                     page.get_by_text("Report card").wait_for()
                     capture("profile")
                     fits()
@@ -138,6 +164,7 @@ class Browser(StaticLiveServerTestCase):
                     fits()
                 if role == "admin":
                     for path in [
+                        "/admissions/",
                         "/registry/",
                         "/accounts/",
                         "/library/",
@@ -148,6 +175,31 @@ class Browser(StaticLiveServerTestCase):
                     ]:
                         visit(path)
                     visit("/manage/school/fee/")
+                    visit("/page/3/")
+                    page.fill("#id_name", "Sample New Pupil")
+                    page.fill("#id_level", "Nursery")
+                    page.fill("#id_guardian", "Demo Guardian")
+                    page.get_by_text("Submit demo application").click()
+                    page.get_by_text("Application received for demo review.").wait_for()
+                    visit("/admissions/")
+                    page.get_by_text("Sample New Pupil", exact=False).first.click()
+                    page.locator("#id_decision").wait_for()
+                    capture("admission-review")
+                    self.assertTrue(page.pdf().startswith(b"%PDF"))
+                    for i in range(3):
+                        page.locator('input[name="documents"]').nth(i).check()
+                    page.fill("#id_note", "Reviewed synthetic checklist")
+                    page.select_option("#id_decision", "Approved")
+                    page.on("dialog", lambda dialog: dialog.accept())
+                    page.get_by_text("Save review").click()
+                    page.wait_for_selector("#id_room")
+                    page.select_option("#id_room", "1")
+                    page.fill("#id_guardian", "parent")
+                    page.fill("#id_roll", "250")
+                    page.check("#id_confirm")
+                    page.get_by_text("Register and invoice").click()
+                    page.locator('a[href="/desk/1001/"]').wait_for()
+                    capture("admission-complete")
                 if role == "teacher":
                     visit("/roll/")
                     capture("roll")

@@ -116,9 +116,9 @@ class Pilot(TransactionTestCase):
         ]
         clients = [session(name) for name in users]
 
-        def timed(client):
+        def timed(client, path="/desk/"):
             start = time.perf_counter()
-            response = client.get("/desk/")
+            response = client.get(path)
             self.assertEqual(response.status_code, 200)
             return round(1000 * (time.perf_counter() - start), 1)
 
@@ -136,3 +136,34 @@ class Pilot(TransactionTestCase):
             print(
                 "Parallel dashboard ms", race([lambda c=c: timed(c) for c in clients])
             )
+
+        routes = [
+            "/desk/21/",
+            "/desk/1/",
+            "/exams/2/",
+            "/roll/",
+            "/finance/",
+            "/books/",
+            "/admissions/",
+        ]
+
+        def simulate(index):
+            paths = ["/desk/", routes[index], "/search/?q=MM-1"]
+            return [timed(clients[index], paths[i % len(paths)]) for i in range(90)]
+
+        start = time.perf_counter()
+        runs = race([lambda i=i: simulate(i) for i in range(len(clients))])
+        elapsed = time.perf_counter() - start
+        samples = sorted(ms for run in runs for ms in run)
+        print(
+            "Sustained mixed GETs",
+            len(samples),
+            "elapsed seconds",
+            round(elapsed, 2),
+            "requests/s",
+            round(len(samples) / elapsed, 1),
+            "median/p95/max ms",
+            statistics.median(samples),
+            samples[(len(samples) * 95 + 99) // 100 - 1],
+            samples[-1],
+        )

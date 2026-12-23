@@ -66,3 +66,9 @@ The application tree remained at ee257a5. All 76 combined regression tests passe
 Migration 0022 retained all original columns and rows across 45 school tables. All 208 exams now link to permanent terms. SQLite has 48 protection triggers including the original 32. A protected pre-migration copy and post-migration restoration both passed. The working journal still contains 2,910 entries, 1,073 allocation changes and NPR 4,603,000 on each side.
 
 Added reviewed admissions, guardian linking, transactional billing, staff profile CSV, initial draft marks, preschool domains, calendars, progression permits, versioned schedules, optional enrollment, as-of balances, close checks, inventory counts, custody and portal reminders. The first office milestone passed 89 SQLite tests and 90 tests in the disposable PostgreSQL rehearsal. The remaining work includes browser review, encrypted backup scheduling, sustained simulation and automation.
+
+## Phase 5 • reliability and portal review
+
+The office milestone is on main at 861d22c. Added private encrypted local snapshots, verification, retention and optional foreground intervals. Added cross-module search, cached public CSS, device dark mode, mobile and keyboard refinements, English and Nepali labels, historical posting-age buckets and Chrome admission conversion. The role simulation now includes dashboards, role-specific views and search.
+
+The combined SQLite suite passed 98 tests in 42.678 seconds. Chrome caught a parent selector that targeted the new overdue alert. The alert now links to the correct pupil and the test selects the family card explicitly. The historical aging test now accounts for the cutoff date when a charge moves from 90 to 91 days old. The dependency scanner still reports the Pillow ImageMath advisory. See TESTING.md and the release gates.

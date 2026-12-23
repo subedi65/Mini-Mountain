@@ -238,3 +238,36 @@ header nav>a[href^="/page/"]{padding-block:6px}
 header .brand{display:grid;grid-template-columns:56px 1fr;gap:0;align-items:center}
 .brand svg{grid-row:span 2}
 html:lang(ne) .brand small{font-size:14px}
+/* Search, narrow screens and the device's optional colour preference */
+.lookup{max-width:640px}
+.lookup div{display:flex;gap:10px;margin-top:8px}
+.lookup input{flex:1;min-width:0}
+.match{display:block;min-height:44px;border-bottom:1px solid #dce7ed;padding:12px 0}
+main>form.card{max-width:760px}
+main>form.card :is(select,textarea,input:not([type=checkbox])){width:100%}
+fieldset{border:1px solid #b8c9d3;border-radius:8px;min-width:0}
+fieldset label,summary{padding-block:5px}
+code{overflow-wrap:anywhere}
+.card:has(table){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+@media(max-width:550px){
+ header nav:has(a[href="/search/"]){gap:8px}
+ header nav:has(a[href="/search/"]) :is(button,a){font-size:14px;padding:9px 6px;min-height:42px}
+ .layout h1{font-size:25px}
+ .card:has(table:not(.directory table)) :is(td,th){min-width:5.4rem;overflow-wrap:normal}
+ .marks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (prefers-color-scheme:dark){
+ :root{color-scheme:dark;--ink:#dcecf4;--accent:#8adbd0}
+ body{background:#0c1d2b;color:#e3eff6}
+ header,.card,.page,details,.metrics>div,.shortcuts a,.campus-counts,.skip,thead,tr:hover{background:#152e41;color:#e3eff6;border-color:#375469}
+ a,a.card,a.card h2,details[open] summary,.campus-counts strong,.shortcuts strong,.tag,.announcements a{color:#94e5d6}
+ a.btn,button,#toggle-nav{background:#11756c;color:white}
+ .lang,.announcements,.family .grid a,.pager a,.switch .btn,[role=status]{background:#1e414d;color:#cdf6f3}
+ small,.helptext,th,.campus-counts div,.family .grid a strong,.metrics strong{color:#c7d8e6}
+ input,select,textarea{background:#0d2234;color:#f4f8fa;border-color:#7593a7}
+ .outflow{color:#ffbb96}
+ .hero .btn{color:#102b48;background:#ffd185}
+ tr,td,th,.match{border-color:#375469}
+}
+@media screen{.print-note{display:none}}
+@media print{.print-note{display:block;font-size:10pt}}

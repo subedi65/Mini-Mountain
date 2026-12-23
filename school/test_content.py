@@ -36,6 +36,16 @@ class Content(TestCase):
             with self.assertRaises(ValidationError):
                 clean_image(SimpleUploadedFile("demo.jpg", data))
 
+    def test_reject_tiff_with_jpeg_label(self):
+        data = BytesIO()
+        Image.new("RGB", (8, 8)).save(data, "TIFF")
+        with self.assertRaises(ValidationError):
+            clean_image(
+                SimpleUploadedFile(
+                    "photo.jpg", data.getvalue(), content_type="image/jpeg"
+                )
+            )
+
     def test_contact(self):
         data = dict(name="Demo", inquiry="Question", email="anonymous@example.invalid")
         self.client.post("/page/14/", data)

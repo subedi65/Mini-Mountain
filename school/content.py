@@ -113,3 +113,13 @@ def render_facts(page, language):
         page.body = descriptions[page.pk][int(language == "ne")]
     if page.pk == 9:
         page.buses = Bus.objects.count()
+
+
+def stylesheet(request):
+    # One public, static stylesheet. Do not pass request or session context.
+    from django.template.loader import get_template
+    from django.utils.cache import patch_cache_control
+
+    response = HttpResponse(get_template("style.css").render(), content_type="text/css")
+    patch_cache_control(response, public=True, max_age=86400)
+    return response

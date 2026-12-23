@@ -18,3 +18,10 @@ Phase 3 additions
 - Preserve migration 0021 guards and Allocation evidence. Run sh mm check_journal after changes to postings, replay, billing or chart mappings. Compare the original school tables and financial totals after any migration.
 - Save browser captures only in an ignored, owner-only directory such as .local-qa. Preserve the independent demonstration notice. Document findings and limitations in docs/TESTING.md and docs/FEATURE_MATRIX.md.
 - Use regular fast-forward Git updates only when authorized. Verify the target, outgoing history, private-file exclusions and remote commit. Keep integrations off and development servers on loopback.
+
+## Phase 5 maintenance
+
+- Preserve migration 0022, permanent term links, reviewed admission history and custody evidence. Use new Schedule revisions. Never infer past optional participation from current records.
+- Check each search destination against its own role and family boundary. Keep real images out of pupil records. Use only the synthetic portrait choices.
+- Keep .mmkey and .mmvault material private. Never print a key or restore over an existing database. Use the temporary test databases for simulation, including tests that interrupt billing.
+- Review the dependency audit and open release gates before recommending a pilot. See docs/ACCEPTANCE_TESTS.md and docs/REMAINING_WORK.md.

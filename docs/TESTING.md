@@ -52,3 +52,37 @@ Repeated the SQLite restore, protection-trigger count, original-table comparison
 ## Phase 5 office milestone
 
 The SQLite regression run passed 89 tests in 13.996 seconds. A private PostgreSQL rehearsal imported the masked snapshot and validated 62 tables through archive and restore. The 90 tests including contention passed in 24.368 seconds. New cases in school/test_phase5.py cover failed and repeated admission conversion, permissions, CSV rollback, term identity, initial drafts, publication of preschool domains, BLE and SEE practice, calendar overrides, grade jumps, duplicate receipts, billing restart, closed periods, custody, reminders and private documents. Times are specific to this host.
+
+## Phase 5 final local verification • 23 December 2026
+
+| Run | Passed | Django elapsed |
+|---|---:|---:|
+| `sh mm test` | 96 | 13.700 s |
+| `sh mm test school school.browser` | 97 | 23.431 s |
+| `MM_DISK_TESTS=1 MM_CAPTURE=.local-qa sh mm test school school.browser school.loadcheck` | 98 | 42.678 s |
+| PostgreSQL 16.2, private socket, school and school.loadcheck | 97 | 30.275 s |
+
+Runs overlap. Chrome used SQLite. PostgreSQL timing excludes provisioning and restoration. Chrome tested home, 17 published pages and seven dashboards at 390, 768 and 1280 pixels. It exercised English and Nepali, phone menu focus, device dark colours, scoped lookup, class documents, payments, invoices and an admission from public form through registration and invoice. Captures stayed in the ignored owner-only .local-qa folder. No hardware printing or screen reader validation occurred.
+
+The PostgreSQL rehearsal compared 62 tables at import and archive restore, including 1,000 pupils and 2,910 entries. Signed and absolute amounts were 154,000,000 and 460,300,000 paisa. Relationship, constraint and rollback checks passed. The original SQLite file matched all original columns in 45 school tables. All original triggers remained among 48 SQLite triggers. Journal replay verified 1,073 allocation movements. The higher journal counts printed by loadcheck refer to disposable test records.
+
+| Role | SQL per dashboard on each engine | SQLite median ms | PostgreSQL median ms |
+|---|---:|---:|---:|
+| Parent | 15 | 4.8 | 9.4 |
+| Student | 15 | 4.4 | 9.0 |
+| Teacher | 24 | 6.2 | 8.0 |
+| Principal | 22 | 4.5 | 5.8 |
+| Accountant | 29 | 20.4 | 15.6 |
+| Founder | 21 | 17.2 | 11.8 |
+| Admin | 27 | 15.3 | 13.3 |
+
+One query capture and three sequential timings per role. After the four contention checks and three concurrent dashboard rounds, seven clients each ran 90 requests alternating dashboard, a role-specific page and search. Every mixed GET returned HTTP 200. Percentiles use nearest rank. One run per engine, local Django clients with independent connections, no real network, browser rendering, long soak or production throughput inference.
+
+| Engine | Requests | Wall seconds | Requests/s | Median ms | p95 ms | Maximum ms |
+|---|---:|---:|---:|---:|---:|---:|
+| SQLite on disk | 630 | 9.45 | 66.6 | 56.75 | 257.2 | 1,040.7 |
+| PostgreSQL | 630 | 5.69 | 110.6 | 50.3 | 129.9 | 166.9 |
+
+The encrypted SQLite snapshot and immediate verification took 0.031 seconds in the command. A separate fresh-file restore and integrity verification took 0.160 seconds including process startup. Test archives cover invalid keys, corrupted ciphertext, unsafe permissions, foreign-key violations, refusal to overwrite, interval execution and retention. These warm local timings do not establish recovery objectives.
+
+Django system checks, migration drift, dependency compatibility and Ruff formatting and selected correctness checks passed. The catalog validator matched 304 translations and 193 literal template labels. The separate dependency audit returned one finding for Pillow 13.0.0. See [SECURITY.md](SECURITY.md). No finding was suppressed.

@@ -41,3 +41,24 @@ Compose runs migrations on startup. Sign-in material remains inside /state. The 
 ## Backup automation
 
 Schedule one daily invocation of `python manage.py archive_database` under a restricted operator account. No scheduler has been installed. SQLite invokes the online backup and full restore check with --keep. PostgreSQL writes an owner-only custom archive to MM_PRIVATE_ROOT/.local-archives, checks pg_restore --list and publishes a new timestamped file without overwriting prior snapshots. A listing alone cannot establish recoverability. Run periodic isolated restores, verify constraints and trial balances, and test recovery times. Require encryption at rest and in transit, independent access controls, retention, off-host copies and alerting before a pilot. The command does not delete archives. Never commit or share these files.
+
+## Local encrypted SQLite archives
+
+The prepared workstation already has a private recovery key and a tested snapshot. On a **fresh** demonstration workstation only, use `sh mm local_archives --generate-key` once. The command refuses to replace an existing key. Keep a separate protected recovery copy of the key before relying on these archives. Never paste its contents or commit the key. The default key is `.local-recovery.mmkey`, outside the private `.local-vault` directory. For a different location pass the same `--directory` and `--key-file` on each run. Use owner-only permissions, 0700 for the directory and 0600 for the key and archives.
+
+Run one verified backup with `sh mm local_archives --keep 7`. For a foreground schedule, run the following on the local demo only.
+
+```sh
+sh mm local_archives --every-minutes 1440 --keep 7
+```
+
+The process takes a snapshot immediately, then waits the chosen interval after each successful run. Control+C stops it. It exits on errors. No persistent system job has been installed. The online SQLite backup is encrypted in memory with cryptography Fernet. A temporary isolated restore must match the original bytes and pass integrity and foreign-key checks before publication. Only matching filenames authenticated with the same key are eligible for rotation. The count includes the newest archive. Manual backups, archives under other keys and unrelated files remain untouched.
+
+To rehearse recovery, use the exact archive name printed by the successful run. Substitute it below. The optional destination must be a fresh private path with a .sqlite3 extension.
+
+```sh
+sh mm local_archives --verify .local-vault/ARCHIVE.mmvault
+sh mm local_archives --verify .local-vault/ARCHIVE.mmvault --restore-to .local-recovery-test.sqlite3
+```
+
+Never point restoration at db.sqlite3. The optional restored copy is plaintext. Keep any such copy private and apply the demo's retention policy. This procedure covers a small SQLite file and requires memory for the whole snapshot. PostgreSQL uses the separate archive and private-socket rehearsal described above. Neither procedure provides off-site recovery, managed key custody or a service availability guarantee.

@@ -298,7 +298,9 @@ class OfficeTests(TestCase):
         before = Entry.objects.count()
         with (
             patch("school.management.commands.billing_worker.close_old_connections"),
-            patch("school.finance._charge",side_effect=DatabaseError("interrupted")) as attempt,
+            patch(
+                "school.finance._charge", side_effect=DatabaseError("interrupted")
+            ) as attempt,
             patch(
                 "school.management.commands.billing_worker.sleep",
                 side_effect=[None, KeyboardInterrupt],
@@ -306,7 +308,7 @@ class OfficeTests(TestCase):
             self.assertRaises(KeyboardInterrupt),
         ):
             call_command("billing_worker", stdout=StringIO(), stderr=StringIO())
-        self.assertEqual(attempt.call_count,2)
+        self.assertEqual(attempt.call_count, 2)
         self.assertEqual(Entry.objects.count(), before)
 
         def interrupted(*args):
@@ -440,3 +442,103 @@ class OfficeTests(TestCase):
         self.assertContains(page, "Demo Helper")
         self.assertContains(page, "Insurance")
         self.assertNotContains(page, "Permit")
+
+    def test_scoped_portal_search(self):
+        def find(text):
+            return self.client.get("/search/", dict(q=text))
+
+        self.assertEqual(find("English").status_code, 302)
+        for role in (
+            "parent",
+            "student",
+            "founder",
+            "teacher",
+            "admin",
+            "principal",
+            "accountant",
+        ):
+            self.login(role)
+            self.assertEqual(
+                "/desk/1/" in find("MM-१").content.decode(),
+                role not in ("teacher", "founder"),
+            )
+            self.assertEqual(
+                "/desk/21/" in find("MM-२१").content.decode(),
+                role in ("teacher", "admin", "principal", "accountant"),
+            )
+            self.assertEqual(
+                "/exams/" in find("English").content.decode(),
+                role in ("teacher", "admin", "principal"),
+            )
+            self.assertEqual(
+                "/receipt/" in find("I-1-Tuition-").content.decode(),
+                role not in ("founder", "teacher"),
+            )
+        self.login("teacher")
+        self.assertNotContains(find("Mathematics"), "/exams/")
+        self.assertContains(find("absent-test-word"), "No matches")
+        self.login("admin")
+        self.assertContains(
+            self.client.get("/assets/school.css"), "prefers-color-scheme"
+        )
+        self.assertIn("public", self.client.get("/assets/school.css")["Cache-Control"])
+        self.assertIn("no-store", find("English")["Cache-Control"])
+
+    def test_replay_aging_at_cutoff(self):
+        from .finance import aged_balances
+
+        pupil = Student.objects.create(name="Example", guardian=self.pupil.guardian)
+        now = timezone.now()
+        for n, days in enumerate((91, 90, 60, 30), 1):
+            with patch(
+                "django.utils.timezone.now", return_value=now - timedelta(days=days)
+            ):
+                post(
+                    self.cash,
+                    pupil,
+                    "Debit",
+                    Decimal("25.32"),
+                    f"AGE-{n}",
+                    "School day",
+                )
+        post(self.cash, pupil, "Payment", Decimal("30.50"), "AGE-CASH", "Partial")
+        prior = aged_balances(self.today - timedelta(days=1))
+        # Yesterday the 91-day charge was exactly 90 days old.
+        self.assertEqual(
+            prior[pupil.pk], [Decimal("25.32"), Decimal("25.32"), Decimal("50.64"), 0]
+        )
+        current = aged_balances(self.today)
+        self.assertEqual(
+            current[pupil.pk], [Decimal("25.32"), Decimal("25.32"), Decimal("20.14"), 0]
+        )
+        self.assertEqual(
+            {pk: sum(value) for pk, value in current.items()},
+            balances(as_of=self.today),
+        )
+        self.login("founder")
+        report = self.client.get("/finance/", dict(as_of=self.today))
+        self.assertContains(report, "Days since posting")
+        self.assertNotContains(report, "Example")
+
+    def test_bus_opt_in_calendar(self):
+        pupil = Student.objects.get(pk=21)
+        self.assertIsNotNone(pupil.bus_id)
+        fee = Fee.objects.get(name="Bus", room=self.room)
+        day = date(self.today.year + 1, 1, 1)
+        Schedule.objects.create(
+            fee=fee, effective=day, starts=day, optional=True, reason="Opt in"
+        )
+        ServicePeriod.objects.create(
+            student=pupil,
+            fee=fee,
+            starts=day,
+            ends=day.replace(day=31),
+            reason="January",
+        )
+        self.assertEqual(bill(self.cash, day), 1)
+        self.assertEqual(bill(self.cash, day.replace(month=2)), 0)
+        with self.assertRaises(ValueError):
+            invoice(self.cash, pupil, fee, f"{day.year}-02")
+        pupil.bus = None
+        pupil.save()
+        self.assertEqual(bill(self.cash, day), 0)

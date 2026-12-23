@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% load labels %}{% block content %}
-<h1>{% label "Admissions" %}</h1>
+<h1>{% label "Admissions" %}</h1><p class="print-note">{% label "Independent demonstration · Fictional records only" %}</p>
 {% if a %}
 <div class="row hide"><a href="/admissions/">← {% label "All applications" %}</a><button onclick="print()">{% label "Print form" %}</button></div>
 <article class="card"><p>{{ stationery.header }}</p><span class="tag">#{{ a.pk }} · {% label stage %}</span><h2>{{ a.name }} · {{ a.level }}</h2><p>{% label "Guardian" %} · {{ a.guardian }} {{ a.email }}</p><p>{{ a.inquiry }}</p>
 {% for doc in last.documents %}<p>✓ {% label doc %}</p>{% endfor %}
 {% if a.admission %}<a href="/desk/{{ a.admission.student_id }}/">{{ a.admission.student }}</a> · {{ a.admission.invoice }}{% endif %}<p>{{ stationery.footer }}</p></article>
-{% if matches %}<aside class="card hide"><strong>{% label "Possible duplicates" %}</strong> {% for m in matches %}<a href="/admissions/{{ m.pk }}/">#{{ m.pk }} · {{ m }}</a> {% endfor %}</aside>{% endif %}
+{% if matches %}<section class="card hide"><strong>{% label "Possible duplicates" %}</strong> {% for m in matches %}<a href="/admissions/{{ m.pk }}/">#{{ m.pk }} · {{ m }}</a> {% endfor %}</section>{% endif %}
 {% if form %}<form method="post" class="card hide" data-confirm>{% csrf_token %}{% if fees %}<details><summary>{% label "Admission fees" %}</summary>{% for f in fees %}<p>{{ f }}</p>{% endfor %}</details>{% endif %}{{ form.as_p }}<button>{% if stage == "Approved" %}{% label "Register and invoice" %}{% else %}{% label "Save review" %}{% endif %}</button></form>{% endif %}
 <h2>{% label "History" %}</h2>{% for event in events %}<p>{{ event.created }} · {{ event.actor }} · {% label event.stage %} · {{ event.note }}</p>{% empty %}{% label "Awaiting review" %}{% endfor %}
 {% else %}

@@ -63,7 +63,7 @@ Status applies to a local, single-school demonstration. **Implemented** means th
 | Chart configuration, paired entries, trial balance, cashbook, income, balance sheet and reconciliation | Implemented | ledger.py, chart.py, books.py, management/commands/check_journal.py | test_finance.py books, live synthetic ledger and restore checks |
 | Daily, monthly and annual reports, aggregate founder financial analytics, current class debt ranking and outstanding pupil list | Implemented | finance.py, views.py, templates/finance.html and summary.html | test_finance.py roles and statements, browser.py |
 | Student statements, printable invoice, receipts and HTML download with allocation history | Implemented | views.py, templates/receipt.html, receipt_download.html, allocation.html | browser.py PDF, test_finance.py receipt permissions and allocation history |
-| Historical as-of aging, statutory statements, depreciation and local compliance review | Partially implemented | finance.py, books.py | test_phase5.py as-of balances and close review. No aging buckets, depreciation or statutory assessment |
+| Historical as-of aging, statutory statements, depreciation and local compliance review | Partially implemented | finance.py, books.py | test_phase5.py validates replay and 30, 60 and 90 day age bands by posting date. Depreciation and statutory review remain open |
 
 ## Teaching, examinations and family access
 
@@ -89,10 +89,10 @@ Status applies to a local, single-school demonstration. **Implemented** means th
 | Feature | Status | Source | Evidence and scope |
 |---|---|---|---|
 | Responsive light theme, original branding, local typography, breadcrumbs, collapsible sidebar, role shortcuts and seven dashboards | Implemented | templates/base.html, navigation.html, style.css, dashboard.py | browser.py three widths, seven accounts |
-| Accessible labels, keyboard focus, form confirmation, invalid fields, loading, empty and error feedback | Partially implemented | templates/base.html and style.css, mountain/errors.py | browser.py and test_security.py. Independent accessibility audit remains open. |
+| Accessible labels, keyboard focus, form confirmation, invalid fields, loading, empty and error feedback | Partially implemented | templates/base.html and style.css, mountain/errors.py | browser.py tests Escape and focus, phone layouts and print. Independent assistive technology review remains open |
 | Charts, current statistics, linked period filters, scoped search, sorting, table pagination and reporting | Implemented | templates/summary.html, directory.html, finance.html, pager.html, operations.py | browser.py, test_registry.py directory, test_content.py headcounts |
-| Unified search across modules, optional dark theme | Planned | Per-module controls and light theme today | No cross-module index or theme selector |
-| English and Nepali catalogs, fallback, bilingual notices, translated dashboard and selected print fields | Partially implemented | locale.py, locale/ne/LC_MESSAGES/django.po and django.mo, templatetags/labels.py | test_registry.py locale and browser.py. Specialist English fallback remains. |
+| Unified search across modules, optional dark theme | Implemented | search.py, templates/search.html, templates/style.css | test_phase5.py scoped queries across seven roles, browser.py desktop and mobile checks. Device colour preference selects dark mode |
+| English and Nepali catalogs, fallback, bilingual notices, translated dashboard and selected print fields | Partially implemented | locale.py, locale/ne/LC_MESSAGES, templatetags/labels.py | 304 translations compiled. test_registry.py, browser.py. Some specialist fields retain English fallback |
 | Gregorian and BS display, validated BS input, Nepali digits, monthly periods, session labels, holidays, NPR and Kathmandu dates | Implemented | locale.py, finance.py, templatetags/labels.py, models.py | test_calendar.py checks 1,512 BS month starts and last month, test_finance.py rates |
 | Physical printer, rural phone network, screen reader and native-language sign-off | Blocked | templates/style.css and local captures | Requires devices and human reviewers |
 | Seven individual role passwords, provisioning, activation, revocation, password change, temporary password, reset and console recovery | Implemented | security.py, management/commands/recover.py, mountain/mail.py | test_security.py accounts, access creation, reset and private files. Demo recovery only. |
@@ -103,11 +103,11 @@ Status applies to a local, single-school demonstration. **Implemented** means th
 | Django modular monolith, environment separation, secret injection, WSGI, static assets, private storage, health and redacted logs | Implemented | mountain/settings.py, wsgi.py, logging_safe.py, security.py | System checks, Gunicorn parser, test_security.py. Live proxy and storage installation remain open. |
 | SQLite online backup, isolated restore, PostgreSQL rehearsal, archive command, counts, relationships, triggers and financial comparison | Implemented | management/commands/verify_backup.py, restore_copy.py, archive_database.py, project scripts/rehearse.py | TESTING.md recovery evidence, test_finance.py database guards |
 | Dockerfile and local Compose topology | Untested | Project Dockerfile, compose.yaml, .dockerignore, mountain/compose.py | YAML parsed. Docker engine unavailable for build or startup. |
-| Scheduled backup job, encrypted off-site retention and timed disaster recovery | Partially implemented | management/commands/archive_database.py | Manual archive and restore passed. Operator scheduling, encryption and external copies remain open. |
+| Scheduled backup job, encrypted off-site retention and timed disaster recovery | Partially implemented | management/commands/local_archives.py and archive_database.py | test_archives.py schedule, key, retention and integrity. Local recovery timed in TESTING.md. No off-site copy or installed service |
 | Production service identities, HTTPS, proxy, HSTS and deployment | Blocked | mountain/settings.py and docs/DEPLOYMENT.md | security.W004 remains. No verified environment or deployment authorization. |
 | Deterministic fixtures for 1,000 students, 40 staff, guardians, 26 sections, two buses, four terms, attendance, marks, fees, payments, aid and notices | Implemented | management/commands/seed.py and pilot_demo.py | tests.py, test_content.py, browser.py and database counts |
-| Database indexes, constraints, immutable guards, migration preservation and transaction consistency | Implemented | migrations 0018–0021, ledger.py | test_finance.py guard tests, test_registry.py rollback, EXCEPT comparison |
-| Concurrent staff, family and pupil clients, duplicate worker and writer races, query counts and local response times | Implemented | loadcheck.py, testing.py | TESTING.md measured runs on both backends |
+| Database indexes, constraints, immutable guards, migration preservation and transaction consistency | Implemented | migrations 0018–0022, ledger.py, pilot_models.py | test_finance.py and test_phase5.py database guards, 45 original tables compared in both directions |
+| Concurrent staff, family and pupil clients, duplicate worker and writer races, query counts and local response times | Implemented | loadcheck.py, testing.py | TESTING.md reports seven clients, 630 mixed requests per engine and four writer races |
 | Production-scale sustained demand, failover and multi-school isolation | Planned | One school per database today | No production capacity claim |
 
 ## Future expansion

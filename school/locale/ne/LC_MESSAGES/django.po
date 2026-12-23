@@ -719,3 +719,198 @@ msgstr "बस सेवा छैन"
 
 msgid "English Secondary School"
 msgstr "अङ्ग्रेजी माध्यमिक विद्यालय"
+
+msgid "Admission fees"
+msgstr "भर्ना शुल्क"
+
+msgid "All applications"
+msgstr "सबै आवेदन"
+
+msgid "Awaiting approval"
+msgstr "स्वीकृतिको प्रतीक्षामा"
+
+msgid "Bulk registration"
+msgstr "सामूहिक दर्ता"
+
+msgid "Crew and reminders"
+msgstr "सवारी कर्मचारी र सम्झना"
+
+msgid "Crew profiles"
+msgstr "सवारी कर्मचारीको विवरण"
+
+msgid "Custody and physical count"
+msgstr "जिम्मा र भौतिक गणना"
+
+msgid "Download CSV"
+msgstr "CSV डाउनलोड गर्नुहोस्"
+
+msgid "Enquiries"
+msgstr "सोधपुछ"
+
+msgid "Enrollment history certificate"
+msgstr "भर्ना इतिहासको प्रमाणपत्र"
+
+msgid "Enter a name, ID or keyword"
+msgstr "नाम, परिचय नम्बर वा खोज शब्द लेख्नुहोस्"
+
+msgid "Export staff profiles"
+msgstr "कर्मचारी विवरण निर्यात"
+
+msgid "History"
+msgstr "इतिहास"
+
+msgid "Import staff profiles"
+msgstr "कर्मचारी विवरण आयात"
+
+msgid "Internal assessment · School use only"
+msgstr "आन्तरिक मूल्याङ्कन · विद्यालयको प्रयोगका लागि मात्र"
+
+msgid "Licence due"
+msgstr "अनुमतिपत्र नवीकरण मिति"
+
+msgid "No matches. Try a shorter search."
+msgstr "मिल्दो नतिजा भेटिएन। छोटो शब्दले खोज्नुहोस्।"
+
+msgid "No matching applications"
+msgstr "मिल्दो आवेदन भेटिएन"
+
+msgid "Outstanding as of"
+msgstr "यस मितिसम्मको बाँकी रकम"
+
+msgid "Overdue"
+msgstr "म्याद नाघेको"
+
+msgid "Overdue library books"
+msgstr "फिर्ता गर्ने म्याद नाघेका पुस्तकहरू"
+
+msgid "Pass / total"
+msgstr "उत्तीर्णाङ्क / पूर्णाङ्क"
+
+msgid "Pending"
+msgstr "विचाराधीन"
+
+msgid "Possible duplicates"
+msgstr "दोहोरिएका हुन सक्ने आवेदन"
+
+msgid "Print form"
+msgstr "फाराम छाप्नुहोस्"
+
+msgid "Print history"
+msgstr "इतिहास छाप्नुहोस्"
+
+msgid "Recent counts"
+msgstr "पछिल्ला गणना"
+
+msgid "Register and invoice"
+msgstr "दर्ता गरी बिल बनाउनुहोस्"
+
+msgid "Save"
+msgstr "सुरक्षित गर्नुहोस्"
+
+msgid "Save draft"
+msgstr "मस्यौदा सुरक्षित गर्नुहोस्"
+
+msgid "Save review"
+msgstr "समीक्षा सुरक्षित गर्नुहोस्"
+
+msgid "School leaving certificate"
+msgstr "विद्यालय छोडेको प्रमाणपत्र"
+
+msgid "School registry"
+msgstr "विद्यालय अभिलेख"
+
+msgid "Scrollable table"
+msgstr "सार्न मिल्ने तालिका"
+
+msgid "Service due"
+msgstr "मर्मत मिति"
+
+msgid "Staff custody"
+msgstr "कर्मचारीको जिम्मामा"
+
+msgid "Staff profiles"
+msgstr "कर्मचारीको विवरण"
+
+msgid "Student or guardian"
+msgstr "विद्यार्थी वा अभिभावक"
+
+msgid "Term"
+msgstr "त्रैमासिक परीक्षा"
+
+msgid "Timetable"
+msgstr "समयतालिका"
+
+msgid "Up to 12 matches per section"
+msgstr "प्रत्येक खण्डमा बढीमा १२ नतिजा"
+
+msgid "Vehicle documents"
+msgstr "सवारी कागजात"
+
+msgid "Authorize"
+msgstr "अनुमति दिनुहोस्"
+
+msgid "Destination"
+msgstr "गन्तव्य कक्षा"
+
+msgid "Draft"
+msgstr "मस्यौदा"
+
+msgid "Verified"
+msgstr "रुजु गरिएको"
+
+msgid "Approved"
+msgstr "स्वीकृत"
+
+msgid "Rejected"
+msgstr "अस्वीकृत"
+
+msgid "Reviewing"
+msgstr "समीक्षा हुँदै"
+
+msgid "Converted"
+msgstr "दर्ता सम्पन्न"
+
+msgid "Documents"
+msgstr "कागजात"
+
+msgid "Decision"
+msgstr "निर्णय"
+
+msgid "New"
+msgstr "नयाँ"
+
+msgid "Invoices and receipts"
+msgstr "बिल र रसिद"
+
+msgid "Library and inventory"
+msgstr "पुस्तकालय र जिन्सी"
+
+msgid "School pages"
+msgstr "विद्यालयका पृष्ठहरू"
+
+msgid "Guardian username"
+msgstr "अभिभावकको प्रयोगकर्ता नाम"
+
+msgid "Guardian and requested class verified"
+msgstr "अभिभावक र माग गरिएको कक्षा रुजु गरिएको छ"
+
+msgid "Create a new parent account with sign-in disabled"
+msgstr "हाल लगइन गर्न नमिल्ने नयाँ अभिभावक खाता खोल्नुहोस्"
+
+msgid "Identity checked"
+msgstr "परिचय रुजु भयो"
+
+msgid "Guardian consent"
+msgstr "अभिभावकको सहमति"
+
+msgid "Prior school record or first admission"
+msgstr "पहिलेको विद्यालयको अभिलेख वा पहिलो भर्ना"
+
+msgid "Review or correction reason"
+msgstr "समीक्षा वा सच्याउनुको कारण"
+
+msgid "Confirm a separate payment of the same amount today"
+msgstr "आज सोही रकमको अर्को छुट्टै भुक्तानी पुष्टि गर्नुहोस्"
+
+msgid "Days since posting"
+msgstr "कारोबार दर्ता भएदेखिका दिन"

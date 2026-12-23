@@ -432,6 +432,31 @@ def balances(student_ids=None, as_of=None):
     return {k: v for k, v in amounts.items() if v > 0}
 
 
+def aged_balances(as_of):
+    """Reconstruct open charges at the selected local date using posting age only."""
+    from itertools import groupby
+    from operator import attrgetter
+    from .ledger import settle
+
+    items = (
+        Entry.objects.exclude(student=None)
+        .filter(created__date__lte=as_of)
+        .order_by("student_id", "id")
+    )
+    amounts = {}
+    for student, rows in groupby(items.iterator(), attrgetter("student_id")):
+        buckets = [Decimal(0) for _ in range(4)]
+        for row in settle(rows):
+            if row.remaining:
+                age = (as_of - timezone.localtime(row.created).date()).days
+                buckets[sum(age > threshold for threshold in (30, 60, 90))] += (
+                    row.remaining
+                )
+        if any(buckets):
+            amounts[student] = buckets
+    return amounts
+
+
 class Reconcile(forms.Form):
     day = SchoolDate()
     counted = forms.DecimalField(
@@ -507,7 +532,12 @@ def statement(request):
                 raise ValueError
         except (forms.ValidationError, ValueError):
             return HttpResponseBadRequest("Choose today or an earlier date.")
-    due = balances(as_of=as_of)
+    if request.GET.get("as_of") or request.GET.get("export") == "due":
+        aging = aged_balances(as_of)
+        by_age = list(map(sum, zip(*aging.values()))) if aging else [0] * 4
+        due = {pk: sum(amounts) for pk, amounts in aging.items()}
+    else:
+        due = balances(as_of=as_of)
     if request.GET.get("export") == "due":
         if not (cash or "admin" in roles):
             raise PermissionDenied
@@ -515,9 +545,17 @@ def statement(request):
 
         return export(
             "outstanding",
-            ["As of", "Pupil", "NPR"],
+            [
+                "As of",
+                "Pupil",
+                "NPR",
+                "0-30 days",
+                "31-60 days",
+                "61-90 days",
+                "91+ days",
+            ],
             (
-                (as_of, pupil, due[pupil.pk])
+                (as_of, pupil, due[pupil.pk], *aging[pupil.pk])
                 for pupil in Student.objects.filter(pk__in=due).order_by("id")
             ),
         )

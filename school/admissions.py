@@ -36,10 +36,17 @@ DOCUMENTS = [
 
 
 def identity(a):
-    return "\x1f".join(
+    normalized = "\x1f".join(
         " ".join(unicodedata.normalize("NFKC", v).casefold().split())
         for v in (a.name, a.guardian)
     )
+
+    # Unicode normalization can expand beyond the database column.
+    if len(normalized) > 500:
+        from hashlib import sha256
+
+        return sha256(normalized.encode()).hexdigest()
+    return normalized
 
 
 class Review(forms.Form):

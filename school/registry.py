@@ -122,15 +122,12 @@ def import_staff(source, staff):
         raise CommandError("Check the staff CSV header.")
     seen = set()
     for n, row in enumerate(rows, 2):
-        member = staff.filter(username=row["username"]).first()
-        if (
-            None in row
-            or not member
-            or member.pk in seen
-            or any(
-                v is None or not v.isprintable() or safe(v) != v for v in row.values()
-            )
+        if None in row or any(
+            v is None or not v.isprintable() or safe(v) != v for v in row.values()
         ):
+            raise CommandError(f"Invalid staff row {n}.")
+        member = staff.filter(username=row["username"]).first()
+        if not member or member.pk in seen:
             raise CommandError(f"Invalid or duplicate staff row {n}.")
         User.objects.select_for_update().get(pk=member.pk)
         form = Profile(row, instance=StaffProfile.objects.filter(user=member).first())

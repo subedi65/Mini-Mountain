@@ -1,0 +1,25 @@
+# A 15-minute founder demonstration
+
+**Purpose** — Show how a family, the school office and the teaching team share one fictional pupil record while seeing different information. The demonstration is independent. Financial statements are for internal evaluation only.
+
+## Before the meeting
+
+Use a fresh local synthetic checkout for a repeatable run. Follow the README fresh demo steps. Leave the original demo database in place. Start the server on 127.0.0.1. Use separate private browser profiles for admin, accountant, founder, teacher, principal, parent and student or sign out between roles. Prepare sign-ins off screen. Do not show the terminal, password files or browser autofill. Keep the independent demonstration banner visible.
+
+Confirm the sample parent can see MM-1 and MM-21. Verify MM-21 belongs to Nursery A, has no existing result in the second English terminal and is assigned to the demo teacher. Choose another blank row or a fresh isolated checkout if someone has already practised. Select an unused roll and a unique fictional payment reference. Before the session, an administrator may add a synthetic vehicle deadline within 30 days and a preschool domain through School settings. Leave monthly cash open.
+
+| Minutes | Presenter actions | What to show the founders |
+|---|---|---|
+| 00–01 | Start at the homepage. Switch to नेपाली and back. Open Admissions. | The demo notice, school navigation, live enrollment totals and a phone-width form. |
+| 01–03 | Submit “Demo New Pupil”, Nursery, “Demo Guardian”. In the admin dashboard choose Admissions. Review the application, inspect possible matches, tick the three sample checks, enter a note and approve. Preview Print form. Select Nursery A, unused roll 250 and the existing parent username parent. Confirm the link and choose Register and invoice. | The application history shows the decision and conversion. Follow the new MM link. Its admission invoice comes from the class fee. An alternative is to create a fresh parent username and provision access privately through Accounts. |
+| 03–05 | As accountant find the new MM number. Open Fees and inspect the admission charge. Use Invoice for this month's Tuition, with the calendar configured for the fee. Choose Record, Payment, NPR 500 and a fresh demo receipt reference. Select the admission invoice first. Print preview the receipt. | The standard fixture charges NPR 800 for admission and NPR 1,500 for tuition. The two invoices now have NPR 300 and NPR 1,500 remaining. The combined balance is NPR 1,800. Use a new reference for a different payment only. |
+| 05–06 | As founder open Statements & cash and select today's date under Outstanding as of. Open Ledger & approvals, the trial balance and cashbook. | The founder sees totals and age bands. Compare charges with collections. Point out independent review and any unreconciled date. Do not close today during the presentation. |
+| 06–08 | As teacher open Class register, choose Nursery A and a working date. Record attendance for MM-21. Open Examinations, second English terminal, enter a developmental level and short feedback for MM-21, then Save draft. Follow Draft, review, enter a reason and select Submitted. | A saved draft stays out of the family report. Numeric assessments have separate component limits. If domains were configured, show the individual ratings. |
+| 08–10 | As principal open the pending result. Enter a short reason for each of Verified, Approved and Published. Show the class report and admit card previews. | A rejection returns work for teacher review. Fee status is advisory. Printing does not exclude pupils with balances. |
+| 10–12 | As parent switch between MM-1 and MM-21. Open the latest report, attendance and message area. Show the newly linked pupil. As student open MM-1, then search for MM-21. | The parent sees linked siblings. The student cannot open the sibling record. Toggle Nepali and open a printable report. |
+| 12–14 | As admin open Library and review the overdue River stories loan. In Transport select the first route and run, open crew profiles and reminders. In Inventory assign one DEMO-E0 unit to teacher, return it, then count the available units with a fictional note. | Only the borrower or linked family receives the personal reminder. A passenger list describes assignments. Returning the item restores its original available count. A physical count keeps the actor and difference. |
+| 14–15 | Return to the founder dashboard. Recap outstanding balances and the separation of duties. Ask which decision, translation or printout requires local review. Sign out and clear the clipboard. | Agree on a supervised fictional rehearsal. No real school data, payments, external messaging or deployment. |
+
+## If something differs
+
+An existing application, roll, reference, result or closed period may reflect earlier demonstrations. Review the existing evidence or use a new isolated checkout. Never delete records, alter journal rows or backdate eligibility to repeat a demonstration. Use the acceptance tests to record the issue with the role and screen name only.

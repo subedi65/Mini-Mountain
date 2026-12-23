@@ -1,9 +1,9 @@
 {% load labels %}<!doctype html><html lang="{{ request.LANGUAGE_CODE }}"><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="description" content="{{ brand.description|default:'Independent school prototype · Synthetic data' }}"><title>{% if page %}{{ page.name }}{% elif request.path == "/" %}{% label "Home" %}{% elif request.path == "/desk/" %}{% label "Dashboard" %}{% else %}{% breadcrumb %}{% endif %} · {{ brand.name|default:"Mini Mountain" }}</title>
-<style>{% include "style.css" %}</style>
+<link rel="stylesheet" href="/assets/school.css?v=5">
 <body><a class="skip" href="#content">{% label "Skip to content" %}</a><div class="strip">{% label "Independent demonstration · Fictional records only" %} <span>· Bharadashi-06, Jhapa</span></div>
 <header><a href="/" class="brand"><svg width="46" height="44" viewBox="0 0 48 44" aria-hidden="true"><circle cx="32" cy="10" r="8" fill="#f5ad48"/><path fill="#137970" d="M0 39L17 6l11 20 6-10 14 23Z"/><path fill="white" d="M9 31l8-16 8 16-8-7Z"/></svg>{{ brand.name|default:"Mini Mountain" }}<small>{% label "English Secondary School" %}</small></a>
 <nav aria-label="{% label 'Main menu' %}"><form method="post" action="/language/"><input type="hidden" name="next" value="{{ request.get_full_path }}">{% csrf_token %}<button class="lang">{% if request.session.np %}English{% else %}नेपाली{% endif %}</button></form>{% if 4 in public_nav %}<a href="/page/4/">{% label "About" %}</a>{% endif %}{% if 2 in public_nav %}<a href="/page/2/">{% label "Academics" %}</a>{% endif %}{% if 3 in public_nav %}<a href="/page/3/">{% label "Admissions" %}</a>{% endif %}
-{% if user.is_authenticated %}<a href="/desk/">{% label "Dashboard" %}</a><form method="post" action="/logout/">{% csrf_token %}<button>{% label "Sign out" %}</button></form>{% else %}<a class="btn" href="/login/">{% label "Portal login" %} ↗</a>{% endif %}</nav></header>
+{% if user.is_authenticated %}<a href="/search/">{% label "Search" %}</a><a href="/desk/">{% label "Dashboard" %}</a><form method="post" action="/logout/">{% csrf_token %}<button>{% label "Sign out" %}</button></form>{% else %}<a class="btn" href="/login/">{% label "Portal login" %} ↗</a>{% endif %}</nav></header>
 <main id="content">{% if user.is_authenticated and request.path != "/desk/" and request.path != "/" %}<div class="crumb hide"><a href="/desk/">{% label "Dashboard" %}</a> / {% breadcrumb %}</div>{% endif %}{% for message in messages %}<p role="status" class="{{ message.tags }}">{{ message }}</p>{% endfor %}{% load labels %}{% block content %}{% endblock %}</main>
 <footer>Mini Mountain　 /　 मिनी माउन्टेन　 •　 {% label "Independent demonstration" %}</footer><script>
 const trigger=document.getElementById("toggle-nav"),menu=document.getElementById("menu")
@@ -20,6 +20,12 @@ document.addEventListener("submit",e=>{
  if(e.submitter){e.submitter.setAttribute("aria-busy","true");e.submitter.classList.add("busy")}
 })
 window.addEventListener('pageshow',()=>document.querySelectorAll('.busy').forEach(el=>{el.removeAttribute('aria-busy');el.classList.remove('busy')}))
+document.addEventListener("keydown", e=>{
+ if(e.key==="Escape" && trigger && !trigger.hidden && !menu.hidden){menu.hidden=true;trigger.setAttribute("aria-expanded","false");trigger.focus()}
+})
+document.querySelectorAll("article:has(table)").forEach(el=>{
+ if(el.scrollWidth>el.clientWidth){el.tabIndex=0;el.setAttribute("role","region");el.setAttribute("aria-label",el.querySelector("h2")?.textContent||"{% label 'Scrollable table' %}")}
+})
 const invalid=document.querySelector('[aria-invalid="true"],.errorlist')
 if(invalid){
  invalid.closest("details")?.setAttribute("open","")

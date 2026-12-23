@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load labels %}{% block content %}
 {% if page %}<a class="back" href="/">← {% label "Home" %}</a><section class="card page"><span class="tag">{% label "Sample content / Mini Mountain" %}</span><h1>{{ page.name }}</h1>{% if page.event_date %}<p class="tag">{{ page.event_date }} · {{ page.event_date|bs }}</p>{% endif %}{{ page.body|linebreaks }}
 {% if page.pk == 8 %}<p><strong>{{ figures.teachers }}</strong> {% label "Teachers" %} · <strong>{{ figures.classes }}</strong> {% label "Active classes" %}</p>{% endif %}
-{% if page.pk == 9 %}<p><strong>{{ page.buses }}</strong> {% label "School buses" %}</p>{% endif %}{% if page.photo %}<img class="photo" src="/photo/{{ page.pk }}/" alt="{{ page.alt }}">{% endif %}
+{% if page.pk == 9 %}<p><strong>{{ page.buses }}</strong> {% label "School buses" %}</p>{% endif %}{% if page.photo %}<img class="photo" loading="lazy" decoding="async" src="/photo/{{ page.pk }}/" alt="{{ page.alt }}">{% endif %}
 {% if page.pk == 1 %}{% for n in notices %}<p><a href="/page/{{ n.pk }}/">{{ n.name }}</a> · {{ n.body }}</p>{% endfor %}{% endif %}
 {% if page.pk == 11 %}{% for n in events %}<p>{{ n.event_date }} · {{ n.event_date|bs }} · <a href="/page/{{ n.pk }}/">{{ n.name }}</a></p>{% endfor %}{% endif %}
 {% if page.pk == 12 %}{% for p in gallery %}<p><a href="/page/{{ p.pk }}/">{{ p.album }} · {{ p.name }}</a></p>{% empty %}<p>{% label "No published photos" %}</p>{% endfor %}{% endif %}
