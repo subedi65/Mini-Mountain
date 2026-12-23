@@ -1,0 +1,104 @@
+name: Demo quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [sqlite-chrome, postgresql, checks, dependencies]
+    env:
+      MM_ENV: demo
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - name: Create disposable application environment
+        run: |
+          umask 077
+          python -m venv .envdir
+          .envdir/bin/python -m pip install --disable-pip-version-check -r requirements.txt
+          .envdir/bin/python -m pip check
+          sh mm check
+          sh mm makemigrations --check --dry-run
+      - name: Check Python and translated messages
+        if: matrix.suite == 'checks'
+        run: |
+          .envdir/bin/python -m pip install ruff==0.17.8 polib==1.2.0
+          .envdir/bin/ruff check --select E9,F63,F7,F82 school mountain scripts manage.py
+          .envdir/bin/ruff format --check school mountain scripts manage.py --exclude 'school/migrations/*'
+          .envdir/bin/python scripts/check_catalog.py
+      - name: Audit pinned application dependencies
+        if: matrix.suite == 'dependencies'
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install pip-audit==2.10.1
+          .venv/bin/pip-audit --strict --no-deps --disable-pip --requirement requirements.txt
+      - name: Exercise SQLite, access, browser and contention
+        if: matrix.suite == 'sqlite-chrome'
+        env:
+          MM_DISK_TESTS: "1"
+        run: |
+          umask 077
+          google-chrome --version
+          sh mm test school school.browser school.loadcheck --noinput
+          sh mm migrate --noinput
+          sh mm seed
+          sh mm pilot_demo
+          sh mm verify_backup
+          sh mm local_archives --generate-key
+          sh mm local_archives --verify .local-vault/*.mmvault
+          sh mm check_journal
+      - name: Import synthetic SQLite snapshot, restore PostgreSQL and run concurrent tests
+        if: matrix.suite == 'postgresql'
+        run: |
+          umask 077
+          sh mm migrate --noinput
+          sh mm seed
+          sh mm pilot_demo
+          .envdir/bin/python scripts/rehearse.py --bin "$(pg_config --bindir)" --test
+
+  compose:
+    if: github.event.repository.private == false && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check loopback-only Compose cold start on an ephemeral runner
+        run: |
+          set -eu
+          umask 077
+          mkdir .local-ci
+          openssl rand -hex 32 > .local-ci/database
+          # The enclosing directory stays 0700. Both unprivileged container users read the bind-mounted file.
+          chmod 0444 .local-ci/database
+          export MM_COMPOSE_SECRET_FILE=.local-ci/database
+          export COMPOSE_PROJECT_NAME=mm-ci-${GITHUB_RUN_ID}
+          trap 'docker compose down --volumes' EXIT
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 180
+          docker compose exec -T web python manage.py seed
+          docker compose exec -T web python manage.py pilot_demo
+          docker compose exec -T web python manage.py check_journal
+          curl --silent --show-error --fail --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health/

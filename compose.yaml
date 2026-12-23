@@ -29,7 +29,7 @@ services:
     command: ["sh", "-ec", "umask 077 && python manage.py migrate --noinput && exec gunicorn --bind=0.0.0.0:8000 --workers=2 mountain.wsgi:application"]
 secrets:
   database:
-    file: .local-compose-db
+    file: ${MM_COMPOSE_SECRET_FILE:-.local-compose-db}
 volumes:
   database:
   demo-state:

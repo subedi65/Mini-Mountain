@@ -72,3 +72,7 @@ Added reviewed admissions, guardian linking, transactional billing, staff profil
 The office milestone is on main at 861d22c. Added private encrypted local snapshots, verification, retention and optional foreground intervals. Added cross-module search, cached public CSS, device dark mode, mobile and keyboard refinements, English and Nepali labels, historical posting-age buckets and Chrome admission conversion. The role simulation now includes dashboards, role-specific views and search.
 
 The combined SQLite suite passed 98 tests in 42.678 seconds. Chrome caught a parent selector that targeted the new overdue alert. The alert now links to the correct pupil and the test selects the family card explicitly. The historical aging test now accounts for the cutoff date when a charge moves from 90 to 91 days old. The dependency scanner still reports the Pillow ImageMath advisory. See TESTING.md and the release gates.
+
+## Phase 5 • automated quality checks
+
+Prepared .github/workflows/quality.yml with separate Django, SQLite and Chrome, PostgreSQL, Python and translation checks, a dependency audit and a loopback-only Compose job. The workflow uses read-only repository permissions, standard public-repository runners, disposable fixtures, no uploaded captures and no school secrets. A local parse and catalog check passed. A dependency finding remains open and is intentionally visible in the separate audit job.
