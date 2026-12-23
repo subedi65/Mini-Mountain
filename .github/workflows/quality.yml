@@ -2,8 +2,10 @@ name: Demo quality
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
 permissions:
@@ -98,7 +100,11 @@ jobs:
           trap 'docker compose down --volumes' EXIT
           docker compose config --quiet
           docker compose up --build --wait --wait-timeout 180
+          docker compose exec -T web python manage.py migrate --check
           docker compose exec -T web python manage.py seed
           docker compose exec -T web python manage.py pilot_demo
           docker compose exec -T web python manage.py check_journal
+          docker compose restart web
+          docker compose up --wait --wait-timeout 120
+          docker compose exec -T web python manage.py shell -c 'from school.models import Student,Entry; assert Student.objects.count()==1000 and Entry.objects.count()==2910'
           curl --silent --show-error --fail --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/health/

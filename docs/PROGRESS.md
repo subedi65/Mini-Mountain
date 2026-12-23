@@ -76,3 +76,7 @@ The combined SQLite suite passed 98 tests in 42.678 seconds. Chrome caught a par
 ## Phase 5 • automated quality checks
 
 Prepared .github/workflows/quality.yml with separate Django, SQLite and Chrome, PostgreSQL, Python and translation checks, a dependency audit and a loopback-only Compose job. The workflow uses read-only repository permissions, standard public-repository runners, disposable fixtures, no uploaded captures and no school secrets. A local parse and catalog check passed. A dependency finding remains open and is intentionally visible in the separate audit job.
+
+## Phase 5 • Compose startup correction
+
+The first hosted cold start reached fixture import while the schema was still migrating. Added a web health probe after migration, an explicit migration check, and a web restart followed by assertions on pupil and journal counts. The local engine is unavailable. The public runner uses an isolated Compose project, private generated secret and loopback health check.
