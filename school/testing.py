@@ -19,3 +19,8 @@ def seed_fixture():
             for sql in connection.ops.sequence_reset_sql(no_style(), models):
                 cursor.execute(sql)
     call_command("seed")
+    if connection.vendor == "postgresql":
+        # Autovacuum cannot see this class's uncommitted fixture. Previous
+        # classes roll back thousands of rows in the same disposable database.
+        with connection.cursor() as cursor:
+            cursor.execute("ANALYZE")

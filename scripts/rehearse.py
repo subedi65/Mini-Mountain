@@ -110,6 +110,7 @@ def run(root, args):
 
         expected = measure(snapshot)
     cluster = root / "cluster"
+    pg("postgres", "--version")
     pg(
         "initdb",
         "-D",
@@ -168,7 +169,18 @@ def run(root, args):
                 if measure(db) != expected:
                     raise RuntimeError("Rollback failed")
         if args.test:
-            command(*manage, "test", "school", "school.loadcheck", "--noinput")
+            # Only test clients on this disposable cluster inherit these limits.
+            # Keep short, repeated fixture queries independent of host LLVM support.
+            env["PGOPTIONS"] = "-c jit=off -c lock_timeout=10s -c statement_timeout=30s"
+            command(
+                *manage,
+                "test",
+                "school",
+                "school.loadcheck",
+                "--noinput",
+                "--verbosity=2",
+                "--durations=10",
+            )
     finally:
         pg("pg_ctl", "-D", cluster, "-m", "fast", "-w", "stop")
 

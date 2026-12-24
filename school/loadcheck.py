@@ -11,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from django.core.management import call_command
 from .models import User, Entry, Student, Result, Fee, Enrollment
 from .finance import post, bill
+from .testing import seed_fixture
 
 
 class Pilot(TransactionTestCase):
@@ -21,7 +22,7 @@ class Pilot(TransactionTestCase):
         self.assertNotIn(
             "memory", str(connection.settings_dict["NAME"]), "Run with MM_DISK_TESTS=1"
         )
-        call_command("seed")
+        seed_fixture()
         call_command("pilot_demo")
         cashier = User.objects.get(username="accountant")
         student = Student.objects.get(pk=21)
