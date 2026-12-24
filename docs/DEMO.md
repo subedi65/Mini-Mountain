@@ -3,12 +3,12 @@
 Use fictional information only. The practice transactions below modify the local demo. Start the server and switch accounts using [README.md](../README.md). The example month and IDs refer to the seeded demo. Choose a new period, reference and roll for repeated practice.
 
 ## 1. Admit a pupil
-On the public Admissions page submit a sample application. Use only an address ending in @example.invalid or leave the optional email blank. Sign in as **admin**. Review the application in School settings → Applications. Set Responded and enter a response to write a demo message to the local file mailbox. Registration remains a separate review step.
+On the public Admissions page submit a sample application. Use only an address ending in @example.invalid or leave the optional email blank. Sign in as **admin**. Review the application in Admissions, check synthetic documents and record a reason for approval. For a separate contact enquiry, use Enquiries and set Responded to save a local reply.
 
-In Register enter Demo Reader, guardian parent, Nursery A · 2083 and an unused roll such as 88. Note the new MM number. The class selects the fee schedule. For a CSV batch, open Registry & staff to check the room key and use a different roll for each row. Any invalid row rolls back the batch.
+In the approved application choose guardian username parent, Nursery A · 2083 and an unused roll such as 88. Confirm and select Register and invoice. Note the new MM number. The class selects the fee schedule. For a CSV batch, open Registry & staff to check the room key and use a different roll for each row. Any invalid row rolls back the batch.
 
 ## 2. Generate monthly charges
-As **admin** open School settings → Fees and select Nursery A Tuition. Set Starts to the first day of the current Gregorian month and Interval to 1. This affects every eligible active pupil in the class. Add an effective Rate for later price or aid changes. For a BS policy choose the BS calendar before entering versioned rates. Rate dates are Gregorian equivalents of the first day of a billing month.
+As **admin** open School settings → Schedules and add a revision for Nursery A Tuition in a fresh demo. Set Effective and Starts to the first day of the current Gregorian month and Interval to 1. Enter a synthetic reason. This affects every eligible active pupil in the class. Add an effective Rate for later price or aid changes. For a BS policy choose the BS calendar before entering versioned rates. Rate dates are Gregorian equivalents of the first day of a billing month.
 
 As **accountant** use Bill and confirm. Repeat for the same period. The second run should create zero additional invoices. Search the new MM number. The invoice reference includes the student, charge and month. The individual Invoice form also supports manual charges.
 
@@ -24,7 +24,7 @@ As **admin**, Aid requests percentages in scholarship / sibling order. Founder a
 As **teacher** open Class register, choose Nursery A and enter a date. Mark the unfilled rows present, set one late and another absent, then save. Change a saved row and include a correction reason. Inspect the change log. Use YYYY-MM-DD, YYYY-MM or YYYY in the summary field. A Leave row requires an approved child request. **Admin** reviews Leave records under School settings.
 
 ## 6. Submit marks
-As **teacher** choose Examinations → Nursery A → Second Terminal English. Complete only the desired rows. For preschool choose a developmental level and add feedback with numeric fields blank. For numeric assessment use the displayed written, internal and practical limits. Invalid submissions save no rows. The first submission enters Submitted. Draft is available when revising or correcting.
+As **teacher** choose Examinations → Nursery A → Second Terminal English. Complete only the desired rows. For preschool choose a developmental level and add feedback with numeric fields blank. For numeric assessment use the displayed written, internal and practical limits. Invalid submissions save no rows. Choose Save draft for a private first entry, then open Draft and submit with a note. The primary submit button goes straight to Submitted.
 
 ## 7. Verify, approve and publish
 As **principal** open the pending result. Add a note at each transition. Move through Verified, Approved and Published. Rejection sends it back to the teacher. The same pupil's published result can be revised by the assigned teacher, saved as a draft and resubmitted. The family keeps the previous publication until the replacement is published. Review the history on the result page. Term reports and admit cards are available from the exam page independent of balances.

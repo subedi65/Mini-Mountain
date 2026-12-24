@@ -16,3 +16,7 @@ The header pairs an original vector school and mountain illustration with a visi
 The directory supports name, numeric ID or MM-prefixed ID, Nepali digits, current session, class, status and sorting. Pagination preserves filters. Confirmation prompts guard financial and enrollment changes. Invalid fields receive focus and their enclosing section opens. The student identity panel links directly to permitted activities. Certificates follow the working sections. Keep the selected print article separate from those controls.
 
 Cash bars show direction with a signed number as well as colour. Class rankings show session, class and outstanding NPR, with the maximum taken from actual results. Empty and unpublished states have explicit messages. Browser testing covers document width, the collapsible menu, language switching, search and print previews. Keyboard-only use, screen readers, slow connections, printer margins and Nepali terminology still need user testing.
+
+## Phase 5 review
+
+All portals use Search, a mobile menu with Escape and focus restoration, and a cached local stylesheet. Choose device light or dark mode. Print styles remain independent of the colour preference. For translated forms use the shared label catalog. Preserve keyboard-visible focus, accessible names, linked errors and scrollable table regions. Keep display data role-scoped. Captures belong in an ignored directory with owner-only permissions.

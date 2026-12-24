@@ -15,3 +15,5 @@ The review covered the single-school Django project, application modules, templa
 | Worker, deployment and recovery | Added repeatable isolated PostgreSQL migration and restore, a scheduler entry point and local Compose configuration. Maintained daily billing serialization. | TESTING.md and DEPLOYMENT.md. Real supervisor failover, Docker startup, encrypted off-site recovery and separate service identities remain unverified. |
 
 A follow-up review of class entry found a repeated rubric lookup for every unmarked pupil. The form builder now shares one evaluated rubric list per roster. The regression test observes one rubric SELECT across the full class. Exam clearance uses only the selected roster. Transport rejects run numbers outside 1–32,767 and a pickup stop without its bus. Passenger and inventory screens preload related bus and adjustment data.
+
+The above findings describe the Phase 4 checkpoint. See [the Phase 5 review](PHASE5_REVIEW.md) for subsequent changes to terms, schedules, inventory, admissions, personal alerts and recovery.

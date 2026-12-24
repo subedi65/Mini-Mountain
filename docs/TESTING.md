@@ -1,4 +1,8 @@
-# Phase 4 verification
+# Verification history
+
+See [Phase 5 local results](#phase-5-local-verification) for the latest tests.
+
+## Phase 4 verification
 
 Measured on the local Apple Silicon development machine on 20 December 2026. Django 5.2, Python 3.13, deterministic synthetic data, 1,000 pupils. Final application tree at ee257a5. Test databases are disposable. The counts overlap.
 
@@ -53,7 +57,9 @@ Repeated the SQLite restore, protection-trigger count, original-table comparison
 
 The SQLite regression run passed 89 tests in 13.996 seconds. A private PostgreSQL rehearsal imported the masked snapshot and validated 62 tables through archive and restore. The 90 tests including contention passed in 24.368 seconds. New cases in school/test_phase5.py cover failed and repeated admission conversion, permissions, CSV rollback, term identity, initial drafts, publication of preschool domains, BLE and SEE practice, calendar overrides, grade jumps, duplicate receipts, billing restart, closed periods, custody, reminders and private documents. Times are specific to this host.
 
-## Phase 5 final local verification • 23 December 2026
+## Phase 5 local verification
+
+Measured 23 December 2026.
 
 | Run | Passed | Django elapsed |
 |---|---:|---:|
@@ -86,3 +92,49 @@ One query capture and three sequential timings per role. After the four contenti
 The encrypted SQLite snapshot and immediate verification took 0.031 seconds in the command. A separate fresh-file restore and integrity verification took 0.160 seconds including process startup. Test archives cover invalid keys, corrupted ciphertext, unsafe permissions, foreign-key violations, refusal to overwrite, interval execution and retention. These warm local timings do not establish recovery objectives.
 
 Django system checks, migration drift, dependency compatibility and Ruff formatting and selected correctness checks passed. The catalog validator matched 304 translations and 193 literal template labels. The separate dependency audit returned one finding for Pillow 13.0.0. See [SECURITY.md](SECURITY.md). No finding was suppressed.
+
+### Simulated phone connection
+
+On 24 December a separate local Chrome check used a fresh mobile context, a 390 × 844 viewport, touch input, 180 ms of simulated latency and bandwidth limits of 125,000 bytes/s down and 32,000 bytes/s up. The test used an isolated Django live server with the seed and pilot fixtures. To repeat, set these limits in the browser's network tools with caching enabled. Start in a fresh profile, visit each page in order and use the demo parent account privately. Read loadEventEnd from the navigation timing entry. Add transferSize from the navigation and resource entries for each page.
+
+| Page | Load event ms | Bytes transferred | Stylesheet bytes |
+|---|---:|---:|---:|
+| First home visit | 591 | 24,964 | 16,878 |
+| Repeat home visit | 253 | 8,086 | 0 |
+| Admissions | 244 | 5,971 | 0 |
+| Login | 240 | 4,335 | 0 |
+| Parent dashboard after login | 254 | 5,904 | 0 |
+| Parent dashboard after switching to Nepali | 246 | 6,859 | 0 |
+
+All six navigations returned 200, fit the viewport and used only the local server. These single observations exclude the sign-in and language-switch POSTs. Device CPU, latency variation, packet loss, field connectivity and accessibility remain unverified.
+
+## Automated checks
+
+.github/workflows/quality.yml runs on main code pushes and pull requests and supports manual dispatch. Documentation-only changes skip automatic runs. The workflow uses read-only contents permission, pinned checkout and Python setup actions and ordinary Ubuntu runners only while the repository is public. Compose runs on pushes and manual dispatch. Regression environments and secrets exist only for the job. The browser job does not request captures. No upload-artifact step is present.
+
+The first hosted run exposed an ordering race when the Compose seed accessed school_bus before its migration completed. A web health check and explicit migration check now precede seeding. The test also restarts the web container and verifies the pupil and posting counts. A separate dependency audit reports independently of code and regression checks.
+
+### Hosted run for 995e41e
+
+The [Ubuntu workflow](https://github.com/subedi65/Mini-Mountain/actions/runs/51344775447) ran independently of the local timings above. The [SQLite and Chrome job](https://github.com/subedi65/Mini-Mountain/actions/runs/51344775447/job/158625069215) passed 98 tests in 104.156 seconds and verified newly seeded and encrypted copies. Its seven simulated clients issued 630 requests in 28.97 seconds at 21.7 requests/s, with a median of 220.5 ms and p95 of 762.0 ms. [Django, code and translation checks](https://github.com/subedi65/Mini-Mountain/actions/runs/51344775447/job/158625069014) passed. The [Compose job](https://github.com/subedi65/Mini-Mountain/actions/runs/51344775447/job/158625068407) passed cold start and restart with the expected counts and balanced journal. The [dependency job](https://github.com/subedi65/Mini-Mountain/actions/runs/51344775447/job/158625068950) reported the Pillow finding. The workflow as a whole has no clean release result.
+
+The [initial hosted PostgreSQL test](https://github.com/subedi65/Mini-Mountain/actions/runs/51344775447/job/158625068991) and its [targeted retry](https://github.com/subedi65/Mini-Mountain/actions/runs/51344775447/job/159197549548) completed the migration and archive checks before reaching the 20-minute job timeout during regression tests. The gaps in progress output do not establish a single cause.
+
+### PostgreSQL test setup at 09c4de7
+
+On 24 December the disposable test setup began collecting planner statistics after fixture creation. Each test class rolls back thousands of uncommitted inserts. PostgreSQL background maintenance cannot observe those inserts as live committed rows. Test clients now disable JIT, limit lock waits to 10 seconds and statements to 30 seconds. The rehearsal reports the PostgreSQL version and test durations. The migration and restore still run with default settings. The hosted job retains its 20-minute limit and full test selection.
+
+The revised local PostgreSQL 16.2 run matched all 62 tables and journal totals through restore and rollback. All 97 tests passed in 32.455 seconds. The separate file-backed SQLite concurrency retest passed in 12.800 seconds. These retests overlapped on the same workstation. They are additional observations, unsuitable for judging the effect of a single setting.
+
+| Retest | Successful mixed requests | Wall seconds | Requests/s | Median ms | p95 ms | Maximum ms |
+|---|---:|---:|---:|---:|---:|---:|
+| SQLite | 630 | 9.92 | 63.5 | 67.05 | 274.5 | 777.8 |
+| PostgreSQL | 630 | 5.63 | 111.9 | 49.95 | 125.5 | 166.5 |
+
+### Hosted verification of 09c4de7
+
+The [Ubuntu PostgreSQL job](https://github.com/subedi65/Mini-Mountain/actions/runs/51515949948/job/159208188180) used PostgreSQL 16.16. It matched all 62 table counts, journal totals and rollback checks across transfer and restore. The subsequent 97 tests passed in 66.881 seconds, excluding setup and restore. The mixed workload completed 630 requests in 14.42 seconds at 43.7 requests/s, with a median of 127.75 ms, p95 of 352.4 ms and maximum of 422.6 ms. One successful run cannot identify the separate effect of each change.
+
+The [code and catalog checks](https://github.com/subedi65/Mini-Mountain/actions/runs/51515949948/job/159208188231) and [Compose start and restart](https://github.com/subedi65/Mini-Mountain/actions/runs/51515949948/job/159208187620) passed. The [dependency job](https://github.com/subedi65/Mini-Mountain/actions/runs/51515949948/job/159208188348) again reported CVE-2026-137940 for Pillow 13.0.0. This prevents a successful overall workflow result.
+
+The [SQLite and Chrome job](https://github.com/subedi65/Mini-Mountain/actions/runs/51515949948/job/159208188433) passed 98 tests in 109.267 seconds and verified the fresh seed, local archives and journal. The 630 mixed requests finished in 28.38 seconds at 22.2 requests/s, with a median of 227.3 ms, p95 of 684.3 ms and maximum of 1,176.9 ms. Each hosted job ran on its own runner. These results describe the observed tests only.

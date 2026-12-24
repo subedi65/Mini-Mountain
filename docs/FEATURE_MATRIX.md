@@ -2,6 +2,10 @@
 
 Status applies to a local, single-school demonstration. **Implemented** means the named local workflow exists. **Partially implemented** identifies an explicit gap. **Untested** means preparation exists with no direct verification. **Blocked** identifies an external dependency. **Planned** describes work outside this release. Related features with the same status and evidence share a row. Source and test paths are relative to school/ unless otherwise marked. See [TESTING.md](TESTING.md) for actual runs. Readiness for school use is a separate decision.
 
+## Phase 5 review
+
+All 88 original groups remain listed. The local scope includes **65 implemented**, **9 partially implemented**, **11 planned**, **3 blocked** and **0 untested** groups. A tested subset of a larger requirement remains partial where the rest is outstanding. The [hosted run](https://github.com/subedi65/Mini-Mountain/actions/runs/51515949948) exercises checks, browser and database suites plus Compose. Its independent dependency audit has an unresolved [Pillow finding](SECURITY.md#phase-5-boundary-review). Status counts do not measure production readiness.
+
 ## Public website and communication
 
 | Feature | Status | Source | Evidence and scope |
@@ -102,7 +106,7 @@ Status applies to a local, single-school demonstration. **Implemented** means th
 | Independent penetration testing and school privacy review | Blocked | docs/SECURITY.md | No outside assessment commissioned |
 | Django modular monolith, environment separation, secret injection, WSGI, static assets, private storage, health and redacted logs | Implemented | mountain/settings.py, wsgi.py, logging_safe.py, security.py | System checks, Gunicorn parser, test_security.py. Live proxy and storage installation remain open. |
 | SQLite online backup, isolated restore, PostgreSQL rehearsal, archive command, counts, relationships, triggers and financial comparison | Implemented | management/commands/verify_backup.py, restore_copy.py, archive_database.py, project scripts/rehearse.py | TESTING.md recovery evidence, test_finance.py database guards |
-| Dockerfile and local Compose topology | Untested | Project Dockerfile, compose.yaml, .dockerignore, mountain/compose.py | YAML parsed. Docker engine unavailable for build or startup. |
+| Dockerfile and local Compose topology | Implemented | Dockerfile, compose.yaml, mountain/compose.py and .github/workflows/quality.yml | [Ubuntu cold start and restart](https://github.com/subedi65/Mini-Mountain/actions/runs/51344775447/job/158625068407) verified 1,000 pupils and 2,910 entries. Native Apple Silicon execution remains open |
 | Scheduled backup job, encrypted off-site retention and timed disaster recovery | Partially implemented | management/commands/local_archives.py and archive_database.py | test_archives.py schedule, key, retention and integrity. Local recovery timed in TESTING.md. No off-site copy or installed service |
 | Production service identities, HTTPS, proxy, HSTS and deployment | Blocked | mountain/settings.py and docs/DEPLOYMENT.md | security.W004 remains. No verified environment or deployment authorization. |
 | Deterministic fixtures for 1,000 students, 40 staff, guardians, 26 sections, two buses, four terms, attendance, marks, fees, payments, aid and notices | Implemented | management/commands/seed.py and pilot_demo.py | tests.py, test_content.py, browser.py and database counts |

@@ -25,3 +25,11 @@ Retain existing numeric results as written scores. New component maxima default 
 - Store every signed difference in credit allocation with its source, charge and triggering posting. Mark reconstructions. Use exact Python Decimal sums because SQLite aggregate arithmetic can leave a fractional remainder after cancellation. Check voucher totals and replay using `sh mm check_journal`.
 - Require each subject's four named, published numeric terminals for a promotion recommendation. Keep the decision advisory. Permit same-session class transfers. Block promotion of inactive pupils and moves into an earlier numbered session.
 - Adopt a Unix-socket-only temporary PostgreSQL cluster for local rehearsal. Keep Compose separate from the host demonstration. Keep all external integrations disabled. A shared database counter replaces process-local request limits.
+
+## Phase 5
+
+- Keep the public intake form minimal. The office authenticates, checks synthetic evidence and chooses an existing parent or a new username. Newly created parents receive no login credential during conversion. The admission charge, enrollment and link succeed together or roll back.
+- Carry stable term IDs alongside existing captions. Missing or duplicate mappings prevent an annual recommendation. Allow initial drafts and preserve published results during corrections. Require an independent principal permit for a grade jump or a grade change after an annual Review. Routine transfers and incomplete histories retain manual office judgment.
+- Use the original Fee as the baseline and append dated changes. Treat any overlap as a whole month of service. Require explicit opt-in for named activities and configurable additional services. A same-amount, same-day warning requires confirmation, while exact references remain unique.
+- Keep document sign-off and placeholder portraits fictional. Prefer on-screen library and vehicle reminders. Do not add external communication or tracking.
+- Encrypt small local SQLite copies with the maintained Fernet implementation and a separate key. Verification precedes publication and rotation. Use private disposable databases for rehearsal. Never represent same-host backups as disaster recovery.

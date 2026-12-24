@@ -13,16 +13,16 @@ sh mm verify_backup --keep
 .envdir/bin/python scripts/rehearse.py --bin /path/to/postgresql/bin --test
 ```
 
-The script copies SQLite through a read-only connection and removes account passwords, addresses, OTP seeds, sessions and login counters from the transfer. It retains fictional business data. It creates a private temporary directory, a Unix socket with no TCP listener, a fresh cluster and two disposable databases. It checks table counts, per-kind counts, signed and absolute paisa, account pair totals, constraints, trigger rejection and rollback before and after restoring the archive. The suite uses a separate test database. Success and normal exceptions stop the cluster and remove the temporary files. After an abrupt interruption inspect local temporary directories and stop the matching cluster before cleanup. Never expose the trust-authenticated socket.
+The script copies SQLite through a read-only connection and removes account passwords, addresses, OTP seeds, sessions and login counters from the transfer. It retains fictional business data. It creates a private temporary directory, a Unix socket with no TCP listener, a fresh cluster and two disposable databases. It checks table counts, per-kind counts, signed and absolute paisa, account pair totals, constraints, trigger rejection and rollback before and after restoring the archive. The suite uses a separate test database. For repeatable fixture tests only, the rehearsal disables JIT, limits statement time to 30 seconds, bounds lock waits at 10 seconds and collects planner statistics. These settings do not apply to migration or archive verification. Success and normal exceptions stop the cluster and remove the temporary files. After an abrupt interruption inspect local temporary directories and stop the matching cluster before cleanup. Never expose the trust-authenticated socket.
 
 ## Local Compose option
 
-Compose uses its own PostgreSQL volume, secret and persistent demonstration key directory. It does not mount the working database. Generate a private .local-compose-db file once, outside version control. On Linux ensure the file is readable by the container service identities via a proper secret mount. Keep the host binding on 127.0.0.1. These commands are a proposed runbook pending engine testing.
+Compose uses its own PostgreSQL volume, secret and persistent demonstration key directory. It does not mount the working database. Generate a private .local-compose-db file once, outside version control. On Linux ensure the file is readable by the container service identities via a proper secret mount. Keep the host binding on 127.0.0.1. The initial build and restart were tested on an Ubuntu runner. Local Apple Silicon execution is pending.
 
 ```sh
 (umask 077 && set -C && openssl rand -hex 32 > .local-compose-db)
 docker compose config --quiet
-docker compose up --build -d
+docker compose up --build --wait --wait-timeout 180
 # Only for a new, empty demonstration volume
 docker compose exec web python manage.py seed
 docker compose exec web python manage.py pilot_demo
@@ -62,3 +62,9 @@ sh mm local_archives --verify .local-vault/ARCHIVE.mmvault --restore-to .local-r
 ```
 
 Never point restoration at db.sqlite3. The optional restored copy is plaintext. Keep any such copy private and apply the demo's retention policy. This procedure covers a small SQLite file and requires memory for the whole snapshot. PostgreSQL uses the separate archive and private-socket rehearsal described above. Neither procedure provides off-site recovery, managed key custody or a service availability guarantee.
+
+## Compose readiness checks
+
+Use `docker compose up --build --wait --wait-timeout 180` before seeding a disposable checkout. A running container alone does not establish readiness. The database must answer pg_isready and the web service must answer GET /health/ after Django migrations. Confirm `docker compose exec web python manage.py migrate --check` before any first-time data import. A different secret file can be selected with MM_COMPOSE_SECRET_FILE. Keep its parent directory private. Neither the host database nor local QA files belong in the image.
+
+The workflow uses a per-run Compose project name and removes only its disposable runner volume after testing. Never apply that cleanup to the workstation demonstration. The workflow does not publish artifacts or connect to an existing database.

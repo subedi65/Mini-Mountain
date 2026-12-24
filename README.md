@@ -2,6 +2,12 @@
 
 Independent **Mini Mountain English Secondary School** prototype for Bharadashi-06, Jhapa. The website, examples and accounts are fictional. Run on loopback with synthetic data only.
 
+## Phase 5 • demonstration readiness
+
+Follow the [15-minute founder walkthrough](docs/DEMO_SCRIPT.md). Use a disposable synthetic checkout for practice transactions. Review the [Phase 5 findings](docs/PHASE5_REVIEW.md), [acceptance tests](docs/ACCEPTANCE_TESTS.md) and [remaining work](docs/REMAINING_WORK.md) before any supervised session.
+
+The office now reviews and converts applications, assigns admission fees and handles staff CSV. Teachers can save an initial draft before submission. Financial reports include posting-age bands, and school settings support service periods and schedule revisions. The [local archive guide](docs/DEPLOYMENT.md#local-encrypted-sqlite-archives) describes key handling and restore verification. No backup service is running by default.
+
 ## Open the prepared demo
 
 The local database has already been migrated and populated. From the project root in a private terminal run
@@ -17,7 +23,7 @@ Each username has a different local password. The old shared password has been r
 
 | Username | macOS command | Start here |
 |---|---|---|
-| admin | `pbcopy < .local-demo-admin` | Register, Registry & staff, Accounts, School settings |
+| admin | `pbcopy < .local-demo-admin` | Admissions, Registry & staff, Accounts, School settings |
 | accountant | `pbcopy < .local-demo-accountant` | Students, payment entry, expenses, cash reconciliation |
 | founder | `pbcopy < .local-demo-founder` | Ledger & approvals, monthly reports |
 | teacher | `pbcopy < .local-demo-teacher` | Nursery A English, class register, examinations |
@@ -44,9 +50,10 @@ The first seed requires an empty user table. The supplemental command installs f
 
 ## Upgrade another synthetic checkout
 
-Stop its local server and billing worker. Preserve its private key and old password file until credential migration succeeds.
+Stop its local server and billing worker. Preserve its private key and old password file until credential migration succeeds. Update the existing virtual environment with the pinned dependencies first.
 
 ```sh
+uv pip install --python .envdir/bin/python -r requirements.txt
 sh mm verify_backup --keep
 sh mm migrate
 sh mm pilot_demo
@@ -57,7 +64,7 @@ The demo access upgrade changes only named demo accounts still matching the old 
 
 ## Billing and data
 
-A fee starts recurring only after an administrator sets **Starts**. The worker is optional. Run `sh mm billing_worker` in a separate terminal. It checks once per Kathmandu day, retries failed work and runs only while the process is alive. For a manual run use `sh mm bill`. A backdated bill uses dated eligibility. Earlier months require recorded history. See the [operator guide](docs/USER_MANUAL.md). See [financial rules](docs/DATABASE.md).
+To start recurring charges, set **Starts** on a new fee or add an effective Schedule revision to an existing one. Computer, Dance and Singing always need a Service period for the pupil. The worker is optional. Run `sh mm billing_worker` in a separate terminal. It checks once per Kathmandu day, retries failed work and runs only while the process is alive. For a manual run use `sh mm bill`. A backdated bill uses dated eligibility. Earlier months require recorded history. See the [operator guide](docs/USER_MANUAL.md). See [financial rules](docs/DATABASE.md).
 
 Bulk registration accepts UTF-8 CSV with header `name,guardian,room_id,roll`. The guardian column uses a parent username. Use Registry & staff or `sh mm import_students file.csv`. The roster display export has additional fields.
 
@@ -76,9 +83,9 @@ sh mm verify_backup
 
 The combined test needs Google Chrome and permission to bind a temporary local server. [Test results](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [progress](docs/PROGRESS.md) and [roadmap](docs/ROADMAP.md) describe the limits of this local pilot. No external deployment, payment gateway, GPS service or AI integration is enabled.
 
-## Phase 4 • local pilot preparation
+## Local pilot preparation
 
-Django 5.2 continues as a single modular application. The prepared working database remains SQLite. An isolated migration, contention test and full PostgreSQL archive restore have passed. The development server stays on loopback. Docker Compose has been prepared but has not run on this machine.
+Django 5.2 continues as a single modular application. The prepared working database remains SQLite. An isolated migration, contention test and full PostgreSQL archive restore have passed. The development server stays on loopback. Docker Compose passed a cold start and restart on a disposable Ubuntu runner. The local Mac has no Docker engine. The separate [dependency audit](docs/SECURITY.md#phase-5-boundary-review) remains open.
 
 - Start with the [user manual](docs/USER_MANUAL.md) and [pilot readiness assessment](docs/PILOT_READINESS.md).
 - Review the [feature matrix](docs/FEATURE_MATRIX.md), [technical review](docs/REVIEW.md) and [known limitations](docs/KNOWN_LIMITATIONS.md).

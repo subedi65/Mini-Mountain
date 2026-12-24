@@ -6,7 +6,7 @@ The application runs on Django 5.2 with a preserved SQLite demonstration. Postgr
 
 ## What can be evaluated now
 
-Use [DEMO.md](DEMO.md) for eleven role-based exercises and [USER_MANUAL.md](USER_MANUAL.md) for the working procedures. Verify search, enrollment, current billing, allocation details, independent review, class attendance, publication, family access and office operations. Use a separate disposable synthetic checkout for practice transactions. Retain a named observer and record discrepancies without copying credentials or private records.
+Begin with the [founder walkthrough](DEMO_SCRIPT.md) and [acceptance tests](ACCEPTANCE_TESTS.md). Resolve the open dependency advisory before real use. Use [DEMO.md](DEMO.md) for eleven role-based exercises and [USER_MANUAL.md](USER_MANUAL.md) for the working procedures. Verify search, enrollment, current billing, allocation details, independent review, class attendance, publication, family access and office operations. Use a separate disposable synthetic checkout for practice transactions. Retain a named observer and record discrepancies without copying credentials or private records.
 
 ## Entry criteria for a school pilot
 

@@ -1,4 +1,10 @@
-# Phase 4 • local evaluation status
+# Mini Mountain progress
+
+## Phase 5 • local evaluation status
+
+The current target is a supervised, fictional demonstration. Start with the [Phase 5 review](PHASE5_REVIEW.md), [verification results](TESTING.md#phase-5-local-verification) and [remaining work](REMAINING_WORK.md). The following sections preserve earlier results in their original context. The Phase 5 work log follows the previous milestones.
+
+## Phase 4 • local evaluation status
 
 Approved Phase 3 baseline fb9c6b2 was fast-forwarded from 431f37a on GitHub. The source was inspected for credentials, secrets and private artifacts before each push. Continued the Django 5.2 modular monolith through migration 0021. No public deployment, real records, system-wide installations or external integrations. Billing schedules remain opt-in.
 
@@ -80,3 +86,15 @@ Prepared .github/workflows/quality.yml with separate Django, SQLite and Chrome, 
 ## Phase 5 • Compose startup correction
 
 The first hosted cold start reached fixture import while the schema was still migrating. Added a web health probe after migration, an explicit migration check, and a web restart followed by assertions on pupil and journal counts. The local engine is unavailable. The public runner uses an isolated Compose project, private generated secret and loopback health check.
+
+## Phase 5 • demonstration handoff
+
+The corrected Compose smoke test at 995e41e passed on the hosted Ubuntu runner. The job checked migration completion, journal balance, retained counts after web restart and loopback health. The workstation has no Docker engine. The source dependency audit reported the same unresolved Pillow advisory locally and remotely. It was not exempted.
+
+The handoff includes DEMO_SCRIPT.md, PHASE5_REVIEW.md, REMAINING_WORK.md and ACCEPTANCE_TESTS.md. The original matrix still contains 88 feature groups. Review the current counts there. The demonstration sequence uses the existing sample class, MM-21 association, open second assessment, unused roll and original fee amounts verified read-only. No live service, external integration or real school data was added.
+
+## Phase 5 • PostgreSQL test isolation
+
+The initial hosted PostgreSQL run and a targeted retry completed the transfer and restore checks but timed out in the regression suite. Local PostgreSQL finished the same suite in 30.275 seconds. The disposable test setup now refreshes planner statistics after seeding, bounds lock and statement waits, disables JIT during regression tests and prints the database version, test names and longest durations. All test cases and the 20-minute hosted limit remain in place. These settings do not change the web application or the original database.
+
+On 24 December 2026, 09c4de7 passed all 97 PostgreSQL tests locally in 32.455 seconds and on Ubuntu in 66.881 seconds. The hosted SQLite and Chrome run passed 98 in 109.267 seconds. Four of the five [hosted jobs](https://github.com/subedi65/Mini-Mountain/actions/runs/51515949948) passed. The sole failure was the Pillow advisory. A separate local [phone simulation](TESTING.md#simulated-phone-connection) verified stylesheet reuse and bilingual parent dashboard layout. All 45 original school tables matched the protected snapshot again. Keep real-data use and deployment on hold pending the release checklist.

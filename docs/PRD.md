@@ -12,3 +12,7 @@ See DEMO.md for the eleven exercises. A successful rehearsal supports local eval
 ## Phase 4 acceptance
 
 Maintain the single-school, fictional-only environment. Require a repeatable recovery exercise, two-database correctness checks, independent financial approvals, dated eligibility evidence, invoice-level allocations, usable phone navigation, authorized family and staff views, and measured contention tests. The release remains a local pilot candidate. Review the evidence and dependencies in FEATURE_MATRIX.md, REVIEW.md and PILOT_READINESS.md.
+
+## Phase 5 acceptance
+
+Review the complete application-to-enrollment path, controlled first drafts and corrections, staff profile import, dated scheduling, historical reports, equipment custody and reminders. Require separate synthetic evidence for all seven roles, preserved original records and isolated recovery. The manual and automated cases in [ACCEPTANCE_TESTS.md](ACCEPTANCE_TESTS.md) define this local evaluation. A successful presentation is separate from a decision about real data.
